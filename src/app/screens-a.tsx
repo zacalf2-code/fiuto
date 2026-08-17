@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ME, MY_DOGS, REMATCH, levelFor, type Meeting, type Suggestion } from "./data";
 import {
-  type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, ScoreRing, Sticker,
-  IcChat, IcChevR, IcClock, IcPin, IcSend, IcShieldSm, IcSpark, elapsedLabel, useTicker,
+  type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, ScoreRing, SlotPicker, Sticker,
+  IcChat, IcChevR, IcClock, IcPin, IcRadar, IcSend, IcShieldSm, IcSpark, elapsedLabel, useTicker,
 } from "./ui";
 import { PawSolid } from "../components/icons";
 
@@ -59,6 +59,24 @@ export function HomeScreen({ ctx }: { ctx: AppCtx }) {
           );
         })}
       </div>
+
+      {/* radar di quartiere */}
+      <button
+        onClick={ctx.openRadar}
+        className="group relative flex w-full items-center gap-3 overflow-hidden rounded-md border-2 border-ink-900 bg-pine-800 p-3.5 text-left shadow-hard transition-transform hover:-translate-y-0.5"
+      >
+        <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-sm bg-lime-400 text-pine-950">
+          <IcRadar className="anim-spin-slow h-5.5 w-5.5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2 font-display text-[15.5px] leading-tight font-bold text-milk">
+            Radar di quartiere
+            <span className="pulse-dot h-2 w-2 shrink-0 rounded-full bg-lime-400" />
+          </span>
+          <span className="block text-[11.5px] text-sage-300">Cani in zona ora · filtri per taglia, energia e compatibilità</span>
+        </span>
+        <IcChevR className="h-4.5 w-4.5 shrink-0 text-lime-400 transition-transform group-hover:translate-x-1" />
+      </button>
 
       {/* incontro di oggi */}
       {today ? (
@@ -321,28 +339,43 @@ export function MatchScreen({ ctx }: { ctx: AppCtx }) {
 }
 
 function SlotModal({ s, onClose, onDone, ctx }: { s: Suggestion | null; onClose: () => void; onDone?: () => void; ctx: AppCtx }) {
+  const [day, setDay] = useState("Domani");
+  const [time, setTime] = useState("18:00");
   return (
-    <Modal open={!!s} onClose={onClose} kicker="Proposta di incontro" title={s ? `${ctx.activeDog.name} × ${s.dog.name}` : ""}>
+    <Modal open={!!s} onClose={onClose} kicker="Proposta di incontro" title={s ? `${ctx.activeDog.name} × ${s.dog.name}` : ""} wide>
       {s && (
         <div className="space-y-3">
           <div className="flex items-center gap-3">
             <Sticker src={ctx.photo(s.dog.id)} alt={s.dog.name} tone={s.dog.tone} className="h-14 w-14" tilt={4} />
             <p className="text-[13px] leading-snug text-ink-600">
-              Scegli uno slot: <strong className="text-ink-900">{s.owner.name}</strong> riceverà la proposta con tre alternative (FR-I01).
+              Scegli uno slot rapido oppure <strong className="text-ink-900">personalizza giorno e ora</strong> (FR-I01).
             </p>
           </div>
           {s.slots.map((slot, i) => (
             <button
               key={slot}
               onClick={() => { ctx.propose(s, slot); onDone?.(); onClose(); }}
-              className="group flex w-full items-center justify-between rounded-sm border-2 border-ink-900/25 bg-paper-50 px-4 py-3 transition-all hover:border-ink-900 hover:bg-lime-400/30 hover:-translate-y-0.5"
+              className="group flex w-full items-center justify-between rounded-sm border-2 border-ink-900/25 bg-paper-50 px-4 py-2.5 transition-all hover:border-ink-900 hover:bg-lime-400/30 hover:-translate-y-0.5"
             >
-              <span className="flex items-center gap-2.5 font-display text-[15px] font-bold text-ink-900">
+              <span className="flex items-center gap-2.5 font-display text-[14.5px] font-bold text-ink-900">
                 <IcClock className={`h-4.5 w-4.5 ${i === 0 ? "text-flame-500" : i === 1 ? "text-amber-450" : "text-moss-600"}`} /> {slot}
               </span>
               <IcChevR className="h-4 w-4 text-ink-400 transition-transform group-hover:translate-x-1" />
             </button>
           ))}
+
+          {/* personalizzazione giorno e ora */}
+          <div className="rounded-sm border-2 border-dashed border-flame-500/40 bg-flame-500/5 p-3">
+            <p className="mb-2 font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-flame-600">oppure personalizza</p>
+            <SlotPicker day={day} time={time} onDay={setDay} onTime={setTime} />
+            <button
+              onClick={() => { ctx.propose(s, `${day} · ${time}`); onDone?.(); onClose(); }}
+              className="mt-2.5 w-full rounded-sm border-2 border-ink-900 bg-flame-500 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider text-milk shadow-hard-sm transition-transform hover:-translate-y-0.5"
+            >
+              Invia proposta · {day} alle {time}
+            </button>
+          </div>
+
           <p className="flex items-start gap-2 rounded-sm bg-paper-100 p-3 text-[11.5px] leading-snug text-ink-600">
             <IcPin className="mt-0.5 h-4 w-4 shrink-0 text-moss-600" />
             Luogo suggerito: <strong className="text-ink-900">Parco delle Cave</strong> (certificato: recintato, acqua, illuminato). Potrete cambiarlo in chat.

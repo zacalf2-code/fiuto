@@ -254,6 +254,17 @@ export const CHAT_REPLIES = [
   "Ricevuto! Ti scrivo quando parto, così ci sincronizziamo.",
 ];
 
+/* slot personalizzabili per proposta e riprogrammazione incontri */
+export const DAY_OPTS = ["Oggi", "Domani", "Giovedì", "Venerdì", "Sabato", "Domenica"];
+export const TIME_OPTS: string[] = (() => {
+  const out: string[] = [];
+  for (let h = 8; h <= 20; h++) {
+    out.push(`${String(h).padStart(2, "0")}:00`);
+    out.push(`${String(h).padStart(2, "0")}:30`);
+  }
+  return out;
+})();
+
 export const LEVELS = [
   { min: 0, name: "Cucciolo Esploratore" },
   { min: 150, name: "Zampa Curiosa" },

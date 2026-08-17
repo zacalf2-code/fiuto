@@ -4,7 +4,7 @@ import {
   levelFor, type Meeting, type Partner,
 } from "./data";
 import {
-  type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, Stars, Sticker, Toggle,
+  type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, SlotPicker, Stars, Sticker, Toggle,
   IcCal, IcChat, IcChevR, IcFlagSm, IcLock, IcPin, IcPlus, IcSearch, IcSend, IcShieldSm,
 } from "./ui";
 import { PawSolid, IconCheck } from "../components/icons";
@@ -13,15 +13,17 @@ import { PawSolid, IconCheck } from "../components/icons";
 export function MeetScreen({ ctx }: { ctx: AppCtx }) {
   const upcoming = ctx.meetings.filter((m) => !m.past);
   const done = ctx.meetings.filter((m) => m.past);
+  const [resched, setResched] = useState<Meeting | null>(null);
 
   return (
     <div className="space-y-5">
+      <RescheduleModal m={resched} ctx={ctx} onClose={() => setResched(null)} />
       <div>
         <h2 className="font-display text-[1.6rem] font-extrabold text-ink-900">In programma</h2>
         <p className="text-[12.5px] text-ink-400">{upcoming.length} incontri · tutti in luoghi certificati</p>
       </div>
       <div className="space-y-3.5">
-        {upcoming.map((m) => <MeetingCard key={m.id} m={m} ctx={ctx} />)}
+        {upcoming.map((m) => <MeetingCard key={m.id} m={m} ctx={ctx} onReschedule={setResched} />)}
         {upcoming.length === 0 && (
           <EmptyCard text="Nessun incontro in programma: l'IA può proporti i compagni ideali in un tocco." cta="Apri i match" onCta={() => ctx.goto("match")} />
         )}
@@ -32,7 +34,7 @@ export function MeetScreen({ ctx }: { ctx: AppCtx }) {
         <p className="text-[12.5px] text-ink-400">Lo storico alimenta l'apprendimento del matching (FR-M02)</p>
       </div>
       <div className="space-y-3.5">
-        {done.map((m) => <MeetingCard key={m.id} m={m} ctx={ctx} />)}
+        {done.map((m) => <MeetingCard key={m.id} m={m} ctx={ctx} onReschedule={setResched} />)}
       </div>
     </div>
   );
@@ -49,7 +51,7 @@ function EmptyCard({ text, cta, onCta }: { text: string; cta: string; onCta: () 
   );
 }
 
-function MeetingCard({ m, ctx }: { m: Meeting; ctx: AppCtx }) {
+function MeetingCard({ m, ctx, onReschedule }: { m: Meeting; ctx: AppCtx; onReschedule: (m: Meeting) => void }) {
   return (
     <article className="overflow-hidden rounded-md border-2 border-ink-900 bg-card-50 shadow-hard-sm">
       <div className="flex items-center justify-between border-b-2 border-ink-900/10 bg-paper-100 px-4 py-2">
@@ -96,18 +98,26 @@ function MeetingCard({ m, ctx }: { m: Meeting; ctx: AppCtx }) {
             </p>
           )}
           {m.status === "confirmed" && !m.checkedIn && !m.past && (
-            m.isToday ? (
+            <div className="space-y-2">
+              {m.isToday ? (
+                <button
+                  onClick={() => ctx.openChecklist(m.id)}
+                  className="w-full rounded-sm border-2 border-ink-900 bg-lime-400 py-2.5 font-mono text-[11.5px] font-bold uppercase tracking-wider text-ink-900 shadow-hard-sm transition-transform hover:-translate-y-0.5"
+                >
+                  Checklist benessere + check-in
+                </button>
+              ) : (
+                <p className="rounded-sm border-2 border-dashed border-ink-900/20 bg-paper-100 px-3 py-2 text-center font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-400">
+                  Check-in geolocalizzato disponibile il giorno dell'incontro
+                </p>
+              )}
               <button
-                onClick={() => ctx.openChecklist(m.id)}
-                className="w-full rounded-sm border-2 border-ink-900 bg-lime-400 py-2.5 font-mono text-[11.5px] font-bold uppercase tracking-wider text-ink-900 shadow-hard-sm transition-transform hover:-translate-y-0.5"
+                onClick={() => onReschedule(m)}
+                className="flex w-full items-center justify-center gap-1.5 rounded-sm border-2 border-ink-900/25 bg-paper-50 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-600 transition-colors hover:border-ink-900 hover:bg-amber-450/20"
               >
-                Checklist benessere + check-in
+                <IcCal className="h-3.5 w-3.5 text-amber-450" /> Riprogramma giorno e ora
               </button>
-            ) : (
-              <p className="rounded-sm border-2 border-dashed border-ink-900/20 bg-paper-100 px-3 py-2 text-center font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-400">
-                Check-in geolocalizzato disponibile il giorno dell'incontro
-              </p>
-            )
+            </div>
           )}
           {m.checkedIn && !m.rated && (
             <button
@@ -134,6 +144,34 @@ function MeetingCard({ m, ctx }: { m: Meeting; ctx: AppCtx }) {
 }
 
 /* ================= COMMUNITY · FEED (usato dal Branco Hub) ================= */
+/* ================= RIPROGRAMMAZIONE INCONTRO ================= */
+function RescheduleModal({ m, ctx, onClose }: { m: Meeting | null; ctx: AppCtx; onClose: () => void }) {
+  const [day, setDay] = useState("Domani");
+  const [time, setTime] = useState("18:00");
+  return (
+    <Modal open={!!m} onClose={onClose} kicker="Riprogramma incontro" title={m ? `${m.dog.name} × ${MY_DOGS.find((d) => d.id === m.myDogId)?.name ?? ""}` : ""}>
+      {m && (
+        <div className="space-y-3.5">
+          <p className="text-[13px] leading-snug text-ink-600">
+            Attualmente: <strong className="text-ink-900">{m.dateLabel} · {m.time}</strong> al {m.place.name}. Scegli un nuovo momento.
+          </p>
+          <SlotPicker day={day} time={time} onDay={setDay} onTime={setTime} />
+          <p className="flex items-start gap-2 rounded-sm bg-paper-100 p-3 text-[11.5px] leading-snug text-ink-600">
+            <IcCal className="mt-0.5 h-4 w-4 shrink-0 text-amber-450" />
+            <span><strong className="text-ink-900">{m.owner.name}</strong> riceverà una notifica e la chat resterà aperta per accordarvi.</span>
+          </p>
+          <button
+            onClick={() => { ctx.reschedule(m.id, `${day} · ${time}`); onClose(); }}
+            className="w-full rounded-sm border-2 border-ink-900 bg-amber-450 py-2.5 font-mono text-[11.5px] font-bold uppercase tracking-wider text-ink-900 shadow-hard-sm transition-transform hover:-translate-y-0.5"
+          >
+            Conferma · {day} alle {time}
+          </button>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
 export function FeedSection({ ctx }: { ctx: AppCtx }) {
   const [composing, setComposing] = useState(false);
   const [draft, setDraft] = useState("");

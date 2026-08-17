@@ -254,6 +254,28 @@ export function Toasts({ items, dismiss }: { items: ToastItem[]; dismiss: (id: n
   );
 }
 
+/* ---------- selettore giorno/ora (proposta & riprogrammazione) ---------- */
+export function SlotPicker({ day, time, onDay, onTime }: { day: string; time: string; onDay: (d: string) => void; onTime: (t: string) => void }) {
+  const sel = "w-full rounded-sm border-2 border-ink-900/25 bg-paper-50 px-2.5 py-2 text-[13px] font-semibold text-ink-900 outline-none focus:border-ink-900";
+  const lbl = "font-mono text-[9px] uppercase tracking-[0.18em] text-flame-600";
+  return (
+    <div className="grid grid-cols-2 gap-2.5">
+      <label className="block">
+        <span className={lbl}>Giorno</span>
+        <select value={day} onChange={(e) => onDay(e.target.value)} className={`mt-1 ${sel}`}>
+          {DAY_OPTS.map((d) => <option key={d}>{d}</option>)}
+        </select>
+      </label>
+      <label className="block">
+        <span className={lbl}>Ora</span>
+        <select value={time} onChange={(e) => onTime(e.target.value)} className={`mt-1 ${sel}`}>
+          {TIME_OPTS.map((t) => <option key={t}>{t}</option>)}
+        </select>
+      </label>
+    </div>
+  );
+}
+
 /* ---------- tab bar ---------- */
 export const TAB_META: Record<Tab, { label: string; pill: string; text: string; under: string }> = {
   home: { label: "Cuccia", pill: "bg-lime-400 text-pine-950", text: "text-pine-800", under: "bg-lime-500" },
@@ -344,6 +366,7 @@ export function elapsedLabel(from: number) {
 }
 
 /* ---------- contesto app ---------- */
+import { DAY_OPTS, TIME_OPTS } from "./data";
 import type { AppEvent, ConsentItem, Dog, Group, LogEntry, Meeting, Mission, Notif, Partner, Post, Suggestion } from "./data";
 
 export interface AppCtx {
@@ -359,6 +382,8 @@ export interface AppCtx {
   claimMission: (id: string) => void;
   suggestions: Suggestion[];
   propose: (s: Suggestion, slot: string) => void;
+  reschedule: (id: string, slot: string) => void;
+  openRadar: () => void;
   meetings: Meeting[];
   openChecklist: (meetingId: string) => void;
   openRating: (meetingId: string) => void;

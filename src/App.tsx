@@ -239,6 +239,16 @@ export default function App() {
     }, 2400);
   };
 
+  /* riprogrammazione di un incontro confermato */
+  const reschedule = (id: string, slot: string) => {
+    const m = meetings.find((x) => x.id === id);
+    if (!m) return;
+    const [d, t] = slot.split(" · ");
+    setMeetings((prev) => prev.map((x) => (x.id === id ? { ...x, dateLabel: d, time: t, isToday: false, checkedIn: false, checkInAt: undefined } : x)));
+    pushNotif(`Incontro con ${m.dog.name} riprogrammato: ${slot}. ${m.owner.name} è stato avvisato.`, "incontri");
+    toast(`Spostato a ${slot} · controparte avvisata`, "ok");
+  };
+
   /* ---------- check-in / valutazione / segnalazione ---------- */
   const doCheckin = (meetingId: string) => {
     setMeetings((prev) => prev.map((m) => (m.id === meetingId ? { ...m, checkedIn: true, checklistDone: true, checkInAt: Date.now() } : m)));
@@ -320,6 +330,8 @@ export default function App() {
     addPost, postComments, addComment,
     openCritic: () => setCriticOpen(true),
     criticDone,
+    reschedule,
+    openRadar: () => setRadarOpen(true),
   };
 
   const badge = meetings.filter((m) => !m.past).length;
