@@ -244,7 +244,7 @@ export const ARCH_BENEFITS = [
 
 /* ================= 08 · FLESSIBILITÀ & ITERAZIONE ================= */
 export const ITERATION = {
-  intro: "Un programma Moonshot non sopravvive alla rigidità: PawConnect è progettato per cambiare forma senza perdere identità. Quattro meccanismi istituzionalizzano l'adattamento.",
+  intro: "Un programma Moonshot non sopravvive alla rigidità: PetMeet è progettato per cambiare forma senza perdere identità. Quattro meccanismi istituzionalizzano l'adattamento.",
   mechanisms: [
     { t: "Rilascio progressivo", d: "Ogni funzionalità viaggia dietro feature flag con rollout 5% → 25% → 100% e criteri di guardia automatici (crash rate, latenza, segnalazioni). Se un indicatore sfora, il rollback è immediato e senza rilascio." },
     { t: "Discovery continua", d: "Panel permanente di 500 proprietari segmentati, diari d'uso mensili e 20 interviste qualitative al mese. Il feedback post-incontro è la fonte primaria: 4 domande, mai di più, sempre collegate a una decisione di prodotto." },

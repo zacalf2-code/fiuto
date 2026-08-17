@@ -62,6 +62,9 @@ export const IcSun = ({ className }: P) => (
 export const IcMoon = ({ className }: P) => (
   <svg {...base(className)}><path d="M20 13.6A8.2 8.2 0 0 1 10.4 4a8.2 8.2 0 1 0 9.6 9.6z" /></svg>
 );
+export const IcSearch = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+);
 export const IcRadar = ({ className }: P) => (
   <svg {...base(className)}>
     <path d="M12 12 19 5.5" />
@@ -391,5 +394,7 @@ export interface AppCtx {
   toggleConsent: (id: string) => void;
   consentLog: LogEntry[];
   unlocked: string[];
+  openCritic: () => void;
+  criticDone: boolean;
   resetAll: () => void;
 }

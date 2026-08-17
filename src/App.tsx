@@ -11,6 +11,7 @@ import { HomeScreen, MatchScreen, ChatDrawer } from "./app/screens-a";
 import { MeetScreen, ProfileScreen, ChecklistModal, RatingModal, ReportModal } from "./app/screens-b";
 import { CommunityHub, WhatsNewSheet } from "./app/screens-c";
 import { RadarScreen } from "./app/screens-d";
+import { CriticAgentScreen } from "./app/screens-e";
 import { PawSolid, IconBone, IconHeartPaw } from "./components/icons";
 import { IcBell, TAB_META } from "./app/ui";
 
@@ -69,6 +70,8 @@ export default function App() {
   const [chatId, setChatId] = useState<string | null>(null);
   const [modal, setModal] = useState<{ checklist: string | null; rating: string | null; report: string | null }>({ checklist: null, rating: null, report: null });
   const [radarOpen, setRadarOpen] = useState(false);
+  const [criticOpen, setCriticOpen] = useState(false);
+  const [criticDone, setCriticDone] = usePersisted<boolean>("paw-critic-done", false);
   const replyIdx = useRef(0);
   const toastId = useRef(0);
 
@@ -315,6 +318,8 @@ export default function App() {
     unlocked,
     resetAll,
     addPost, postComments, addComment,
+    openCritic: () => setCriticOpen(true),
+    criticDone,
   };
 
   const badge = meetings.filter((m) => !m.past).length;
@@ -343,7 +348,7 @@ export default function App() {
           </span>
         ))}
         <p className="absolute bottom-6 left-8 font-mono text-[11px] uppercase tracking-[0.24em] text-sage-300/70">
-          PawConnect · la socializzazione canina, sicura
+          PetMeet · la socializzazione canina, sicura
         </p>
         <p className="absolute right-8 bottom-6 font-mono text-[11px] uppercase tracking-[0.24em] text-sage-300/70">
           build Moonshot · Fase 2 «Branco» · 5 mercati UE
@@ -459,6 +464,15 @@ export default function App() {
             />
           )}
           {radarOpen && <RadarScreen ctx={ctx} onClose={() => setRadarOpen(false)} />}
+          {criticOpen && (
+            <CriticAgentScreen
+              onClose={() => setCriticOpen(false)}
+              onDone={() => {
+                setCriticDone(true);
+                toast("Verdetto registrato: 71/100 · GO CON RISERVE", "ok");
+              }}
+            />
+          )}
         </div>
       </div>
     </div>

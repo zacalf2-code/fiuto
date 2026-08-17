@@ -5,7 +5,7 @@ import {
 } from "./data";
 import {
   type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, Stars, Sticker, Toggle,
-  IcCal, IcChat, IcChevR, IcFlagSm, IcLock, IcPin, IcPlus, IcSend, IcShieldSm,
+  IcCal, IcChat, IcChevR, IcFlagSm, IcLock, IcPin, IcPlus, IcSearch, IcSend, IcShieldSm,
 } from "./ui";
 import { PawSolid, IconCheck } from "../components/icons";
 
@@ -360,6 +360,30 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
           </div>
           <div className="mt-2"><ProgressBar pct={lvl.pct} /></div>
         </div>
+      </section>
+
+      {/* agente critico */}
+      <section className="paw-grid-light relative overflow-hidden rounded-md border-2 border-lime-400/50 bg-pine-900 p-4 shadow-hard">
+        <div className="flex items-center gap-3">
+          <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-sm bg-lime-400 text-pine-950 ${ctx.criticDone ? "" : "pulse-dot"}`}>
+            <IcSearch className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-[15.5px] leading-tight font-bold text-milk">Agente Critico</p>
+            <p className="text-[11.5px] leading-snug text-sage-300">Ricerca competitor, segnali di mercato e verdetto pre-sviluppo</p>
+          </div>
+          {ctx.criticDone ? (
+            <span className="shrink-0 rounded-sm border border-amber-450/60 px-2 py-1 font-mono text-[9px] font-bold tracking-wider text-amber-450 uppercase">71 · GO con riserve</span>
+          ) : (
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-flame-500 pulse-dot" />
+          )}
+        </div>
+        <button
+          onClick={ctx.openCritic}
+          className="mt-3 w-full rounded-sm border-2 border-lime-400 py-2.5 font-mono text-[11.5px] font-bold uppercase tracking-wider text-lime-400 transition-colors hover:bg-lime-400 hover:text-pine-950"
+        >
+          {ctx.criticDone ? "Rileggi il verdetto" : "Avvia analisi di mercato"}
+        </button>
       </section>
 
       {/* missioni */}
