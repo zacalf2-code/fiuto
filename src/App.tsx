@@ -7,8 +7,8 @@ import type { AppCtx, ToastItem } from "./app/ui";
 import { TabBar, Toasts, fireConfetti } from "./app/ui";
 import { HomeScreen, MatchScreen, ChatDrawer } from "./app/screens-a";
 import { MeetScreen, CommunityScreen, ProfileScreen, ChecklistModal, RatingModal, ReportModal } from "./app/screens-b";
-import { PawSolid } from "./components/icons";
-import { IcBell } from "./app/ui";
+import { PawSolid, IconBone, IconHeartPaw } from "./components/icons";
+import { IcBell, TAB_META } from "./app/ui";
 
 const TITLES: Record<Tab, { t: string; s: string }> = {
   home: { t: "Cuccia", s: "La base operativa del branco" },
@@ -18,13 +18,15 @@ const TITLES: Record<Tab, { t: string; s: string }> = {
   profilo: { t: "Profilo", s: "Martina · 2 cani · GDPR-ready" },
 };
 
-const FLOATS = [
-  { t: "12%", l: "6%", s: "w-12", r: "-20deg", d: "0s" },
-  { t: "38%", l: "3%", s: "w-8", r: "16deg", d: "1.4s" },
-  { t: "70%", l: "8%", s: "w-10", r: "8deg", d: "0.7s" },
-  { t: "20%", l: "88%", s: "w-14", r: "14deg", d: "0.3s" },
-  { t: "55%", l: "91%", s: "w-9", r: "-12deg", d: "1.9s" },
-  { t: "82%", l: "85%", s: "w-7", r: "24deg", d: "1.1s" },
+const FLOATS: { t: string; l: string; s: string; r: string; d: string; c: string; k: "paw" | "bone" | "heart" }[] = [
+  { t: "12%", l: "6%", s: "w-12", r: "-20deg", d: "0s", c: "text-lime-400/25", k: "paw" },
+  { t: "38%", l: "3%", s: "w-9", r: "16deg", d: "1.4s", c: "text-amber-450/25", k: "bone" },
+  { t: "70%", l: "8%", s: "w-10", r: "8deg", d: "0.7s", c: "text-flame-500/20", k: "heart" },
+  { t: "20%", l: "88%", s: "w-14", r: "14deg", d: "0.3s", c: "text-sky-450/25", k: "paw" },
+  { t: "55%", l: "91%", s: "w-9", r: "-12deg", d: "1.9s", c: "text-lime-400/20", k: "bone" },
+  { t: "82%", l: "85%", s: "w-8", r: "24deg", d: "1.1s", c: "text-rose-400/25", k: "heart" },
+  { t: "8%", l: "72%", s: "w-7", r: "-8deg", d: "2.3s", c: "text-amber-450/20", k: "paw" },
+  { t: "88%", l: "12%", s: "w-8", r: "18deg", d: "0.9s", c: "text-sky-450/20", k: "paw" },
 ];
 
 export default function App() {
@@ -188,10 +190,14 @@ export default function App() {
       {/* ambiente desktop */}
       <div aria-hidden className="pointer-events-none absolute inset-0 hidden lg:block">
         <div className="absolute -top-48 -left-48 h-[40rem] w-[40rem] rounded-full bg-lime-400/10 blur-3xl" />
-        <div className="absolute -right-40 top-1/3 h-[32rem] w-[32rem] rounded-full bg-moss-600/25 blur-3xl" />
+        <div className="absolute -right-40 top-1/4 h-[30rem] w-[30rem] rounded-full bg-sky-450/12 blur-3xl" />
+        <div className="absolute -bottom-52 left-1/4 h-[34rem] w-[34rem] rounded-full bg-flame-500/10 blur-3xl" />
+        <div className="absolute top-1/2 -left-32 h-[26rem] w-[26rem] rounded-full bg-amber-450/10 blur-3xl" />
         {FLOATS.map((p, i) => (
-          <span key={i} className={`anim-floaty absolute text-lime-400/12 ${p.s}`} style={{ top: p.t, left: p.l, animationDelay: p.d, "--rot": p.r } as React.CSSProperties}>
-            <PawSolid className="w-full" />
+          <span key={i} className={`anim-drift absolute ${p.s} ${p.c}`} style={{ top: p.t, left: p.l, animationDelay: p.d, "--rot": p.r } as React.CSSProperties}>
+            {p.k === "paw" && <PawSolid className="w-full" />}
+            {p.k === "bone" && <IconBone className="w-full" />}
+            {p.k === "heart" && <IconHeartPaw className="w-full" />}
           </span>
         ))}
         <p className="absolute bottom-6 left-8 font-mono text-[11px] uppercase tracking-[0.24em] text-sage-300/70">
@@ -226,7 +232,7 @@ export default function App() {
           <header className="relative z-40 border-b-2 border-ink-900 bg-paper-50/95 backdrop-blur">
             <div className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="flex min-w-0 items-center gap-2.5">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-sm bg-pine-800 text-lime-400">
+                <span key={tab} className={`pop-in grid h-9 w-9 shrink-0 place-items-center rounded-sm border-2 border-ink-900 shadow-hard-sm ${TAB_META[tab].pill}`}>
                   <PawSolid className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
@@ -249,6 +255,7 @@ export default function App() {
                 </button>
               </div>
             </div>
+            <div key={`band-${tab}`} className={`screen-in h-[3px] ${TAB_META[tab].under}`} />
 
             {/* pannello notifiche */}
             {notifsOpen && (

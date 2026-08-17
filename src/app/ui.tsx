@@ -58,17 +58,35 @@ export const IcPin = IconMap;
 export const IcTrophySm = IconTrophy;
 
 /* ---------- primitivi ---------- */
-export function Avatar({ name, tone, size = "md", ring }: { name: string; tone: Tone; size?: "sm" | "md" | "lg"; ring?: boolean }) {
+export function Avatar({ name, tone, img, size = "md", ring }: { name: string; tone: Tone; img?: string; size?: "sm" | "md" | "lg"; ring?: boolean }) {
   const s = size === "sm" ? "h-9 w-9 text-sm" : size === "lg" ? "h-14 w-14 text-xl" : "h-11 w-11 text-base";
   return (
-    <span className={`relative grid shrink-0 place-items-center rounded-sm ${s} ${TONES[tone]} ${ring ? "ring-2 ring-ink-900" : ""} font-display font-extrabold`}>
-      {name[0]}
-      <PawSolid className="absolute bottom-0.5 right-0.5 h-3 w-3 opacity-40" />
+    <span className={`relative grid shrink-0 place-items-center overflow-hidden rounded-sm border-2 border-ink-900 ${s} ${TONES[tone]} ${ring ? "ring-2 ring-lime-400 ring-offset-2 ring-offset-pine-800" : ""} font-display font-extrabold`}>
+      {img ? (
+        <img src={img} alt={name} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+      ) : (
+        <>
+          {name[0]}
+          <PawSolid className="absolute bottom-0.5 right-0.5 h-3 w-3 opacity-40" />
+        </>
+      )}
     </span>
   );
 }
 
-export function Chip({ children, tone = "paper" }: { children: React.ReactNode; tone?: "paper" | "lime" | "amber" | "flame" | "moss" | "pine" }) {
+/* foto in stile adesivo */
+export function Sticker({ src, alt, className = "", tilt = -3, delay = 0 }: { src: string; alt: string; className?: string; tilt?: number; delay?: number }) {
+  return (
+    <div
+      className={`sticker sticker-in relative shrink-0 overflow-hidden rounded-md border-[3px] border-card-50 bg-card-50 shadow-hard-sm ${className}`}
+      style={{ "--tilt": `${tilt}deg`, "--rd": `${delay}ms` } as React.CSSProperties}
+    >
+      <img src={src} alt={alt} className="photo-zoom h-full w-full object-cover" loading="lazy" />
+    </div>
+  );
+}
+
+export function Chip({ children, tone = "paper" }: { children: React.ReactNode; tone?: "paper" | "lime" | "amber" | "flame" | "moss" | "pine" | "sky" }) {
   const map = {
     paper: "bg-paper-100 text-ink-600 border-ink-900/15",
     lime: "bg-lime-400/25 text-pine-800 border-lime-500/50",
@@ -76,6 +94,7 @@ export function Chip({ children, tone = "paper" }: { children: React.ReactNode; 
     flame: "bg-flame-500/15 text-flame-600 border-flame-500/40",
     moss: "bg-moss-500/15 text-moss-600 border-moss-500/40",
     pine: "bg-pine-800 text-lime-400 border-pine-800",
+    sky: "bg-sky-450/20 text-sky-600 border-sky-450/50",
   };
   return <span className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide ${map[tone]}`}>{children}</span>;
 }
@@ -128,8 +147,8 @@ export function Stars({ value, onChange, size = "h-7 w-7" }: { value: number; on
   );
 }
 
-export function ProgressBar({ pct, tone = "lime" }: { pct: number; tone?: "lime" | "amber" | "flame" | "moss" }) {
-  const map = { lime: "bg-lime-500", amber: "bg-amber-450", flame: "bg-flame-500", moss: "bg-moss-500" };
+export function ProgressBar({ pct, tone = "lime" }: { pct: number; tone?: "lime" | "amber" | "flame" | "moss" | "sky" }) {
+  const map = { lime: "bg-lime-500", amber: "bg-amber-450", flame: "bg-flame-500", moss: "bg-moss-500", sky: "bg-sky-450" };
   return (
     <div className="h-[7px] overflow-hidden rounded-sm border border-ink-900/15 bg-paper-100">
       <div className={`h-full rounded-sm ${map[tone]} transition-[width] duration-700 ease-out`} style={{ width: `${Math.min(100, pct)}%` }} />
@@ -193,12 +212,20 @@ export function Toasts({ items, dismiss }: { items: ToastItem[]; dismiss: (id: n
 }
 
 /* ---------- tab bar ---------- */
-const TABS: { id: Tab; label: string; icon: React.ComponentType<P> }[] = [
-  { id: "home", label: "Cuccia", icon: IcHome },
-  { id: "match", label: "Match", icon: IcSpark },
-  { id: "incontri", label: "Incontri", icon: IcCal },
-  { id: "community", label: "Branco", icon: IcUsers },
-  { id: "profilo", label: "Profilo", icon: IcUser },
+export const TAB_META: Record<Tab, { label: string; pill: string; text: string; under: string }> = {
+  home: { label: "Cuccia", pill: "bg-lime-400 text-pine-950", text: "text-pine-800", under: "bg-lime-500" },
+  match: { label: "Match", pill: "bg-flame-500 text-paper-50", text: "text-flame-600", under: "bg-flame-500" },
+  incontri: { label: "Incontri", pill: "bg-amber-450 text-ink-900", text: "text-[#8a5a10]", under: "bg-amber-450" },
+  community: { label: "Branco", pill: "bg-sky-450 text-pine-950", text: "text-sky-600", under: "bg-sky-450" },
+  profilo: { label: "Profilo", pill: "bg-moss-500 text-paper-50", text: "text-moss-600", under: "bg-moss-500" },
+};
+
+const TABS: { id: Tab; icon: React.ComponentType<P> }[] = [
+  { id: "home", icon: IcHome },
+  { id: "match", icon: IcSpark },
+  { id: "incontri", icon: IcCal },
+  { id: "community", icon: IcUsers },
+  { id: "profilo", icon: IcUser },
 ];
 
 export function TabBar({ tab, setTab, badge }: { tab: Tab; setTab: (t: Tab) => void; badge: number }) {
@@ -207,19 +234,24 @@ export function TabBar({ tab, setTab, badge }: { tab: Tab; setTab: (t: Tab) => v
       <div className="grid grid-cols-5">
         {TABS.map((t) => {
           const Ico = t.icon;
+          const meta = TAB_META[t.id];
           const active = tab === t.id;
           return (
-            <button key={t.id} onClick={() => setTab(t.id)} className="group relative flex flex-col items-center gap-1 py-2.5" aria-label={t.label}>
-              <span className={`relative grid h-8 w-14 place-items-center rounded-sm transition-all duration-200 ${active ? "bg-pine-800 text-lime-400" : "text-ink-400 group-hover:text-ink-900 group-hover:-translate-y-0.5"}`}>
-                <Ico className="h-[19px] w-[19px]" />
+            <button key={t.id} onClick={() => setTab(t.id)} className="group relative flex flex-col items-center gap-1 py-2.5" aria-label={meta.label}>
+              <span
+                className={`relative grid h-8 w-14 place-items-center rounded-sm transition-all duration-300 ${
+                  active ? `${meta.pill} shadow-hard-sm -translate-y-0.5` : "text-ink-400 group-hover:text-ink-900 group-hover:-translate-y-1"
+                }`}
+              >
+                <Ico className={`h-[19px] w-[19px] ${active ? "anim-wiggle" : ""}`} />
                 {t.id === "incontri" && badge > 0 && (
-                  <span className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full border border-ink-900 bg-flame-500 px-1 font-mono text-[9px] font-bold text-paper-50">
+                  <span className={`badge-bounce absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center rounded-full border border-ink-900 px-1 font-mono text-[9px] font-bold ${active ? "bg-pine-950 text-lime-400" : "bg-flame-500 text-paper-50"}`}>
                     {badge}
                   </span>
                 )}
               </span>
-              <span className={`font-mono text-[9.5px] font-bold uppercase tracking-wider ${active ? "text-ink-900" : "text-ink-400"}`}>{t.label}</span>
-              {active && <span className="absolute bottom-0 h-[3px] w-8 rounded-full bg-lime-500" />}
+              <span className={`font-mono text-[9.5px] font-bold uppercase tracking-wider ${active ? "text-ink-900" : "text-ink-400"}`}>{meta.label}</span>
+              {active && <span className={`absolute bottom-0 h-[3px] w-8 rounded-full ${meta.under}`} />}
             </button>
           );
         })}
@@ -230,7 +262,7 @@ export function TabBar({ tab, setTab, badge }: { tab: Tab; setTab: (t: Tab) => v
 
 /* ---------- confetti ---------- */
 export function fireConfetti() {
-  const colors = ["#c8e94c", "#16382c", "#e9a13b", "#3f7158", "#f6f7ec"];
+  const colors = ["#c8e94c", "#16382c", "#e9a13b", "#3f7158", "#6fc0ea", "#d95b33", "#f6f7ec"];
   confetti({ particleCount: 70, spread: 75, origin: { y: 0.65 }, colors, scalar: 0.9 });
   setTimeout(() => confetti({ particleCount: 40, spread: 100, origin: { y: 0.5, x: 0.3 }, colors, scalar: 0.8 }), 180);
   setTimeout(() => confetti({ particleCount: 40, spread: 100, origin: { y: 0.5, x: 0.7 }, colors, scalar: 0.8 }), 320);

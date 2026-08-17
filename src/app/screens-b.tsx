@@ -4,8 +4,8 @@ import {
   levelFor, type Meeting,
 } from "./data";
 import {
-  type AppCtx, Avatar, Chip, EnergyPaws, Modal, ProgressBar, Stars, Toggle,
-  IcChat, IcChevR, IcFlagSm, IcLock, IcPin, IcPlus, IcShieldSm,
+  type AppCtx, Avatar, Chip, EnergyPaws, Modal, ProgressBar, Stars, Sticker, Toggle,
+  IcCal, IcChat, IcChevR, IcFlagSm, IcLock, IcPin, IcPlus, IcShieldSm,
 } from "./ui";
 import { PawSolid, IconCheck } from "../components/icons";
 
@@ -63,7 +63,7 @@ function MeetingCard({ m, ctx }: { m: Meeting; ctx: AppCtx }) {
       </div>
       <div className="p-4">
         <div className="flex items-center gap-3">
-          <Avatar name={m.dog.name} tone={m.dog.tone} />
+          <Sticker src={m.dog.photo} alt={m.dog.name} className="h-13 w-13" tilt={-4} />
           <div className="min-w-0 flex-1">
             <p className="font-display text-[16px] leading-tight font-extrabold text-ink-900">
               {m.dog.name} <span className="text-ink-400">×</span> {MY_DOGS.find((d) => d.id === m.myDogId)?.name ?? "il tuo cane"}
@@ -152,46 +152,63 @@ export function CommunityScreen({ ctx }: { ctx: AppCtx }) {
 
       {/* gruppi */}
       <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1">
-        {ctx.groups.map((g) => (
+        {ctx.groups.map((g, i) => (
           <button
             key={g.id}
             onClick={() => ctx.toggleGroup(g.id)}
-            className={`shrink-0 rounded-md border-2 px-3.5 py-2.5 text-left transition-all hover:-translate-y-0.5 ${
+            style={{ "--rd": `${i * 70}ms` } as React.CSSProperties}
+            className={`sticker-in flex shrink-0 items-center gap-2.5 rounded-md border-2 px-3 py-2.5 text-left transition-all hover:-translate-y-1 ${
               g.joined ? "border-ink-900 bg-pine-800 shadow-hard-sm" : "border-ink-900/20 bg-card-50 hover:border-ink-900/60"
             }`}
           >
-            <p className={`font-display text-[13.5px] leading-tight font-bold ${g.joined ? "text-paper-50" : "text-ink-900"}`}>{g.name}</p>
-            <p className={`mt-0.5 font-mono text-[10px] uppercase tracking-wider ${g.joined ? "text-lime-400" : "text-ink-400"}`}>
-              {g.members} membri · {g.joined ? "iscritta" : "unisciti"}
-            </p>
+            <span className={`grid h-8 w-8 place-items-center rounded-sm border-2 border-ink-900/60 ${TONES_LOCAL[g.tone]}`}>
+              <PawSolid className="h-4 w-4" />
+            </span>
+            <span>
+              <span className={`block font-display text-[13.5px] leading-tight font-bold ${g.joined ? "text-paper-50" : "text-ink-900"}`}>{g.name}</span>
+              <span className={`block font-mono text-[10px] uppercase tracking-wider ${g.joined ? "text-lime-400" : "text-ink-400"}`}>
+                {g.members} membri · {g.joined ? "iscritta" : "unisciti"}
+              </span>
+            </span>
           </button>
         ))}
       </div>
 
       {/* feed */}
       <div className="space-y-4">
-        {ctx.feed.map((p) => (
-          <article key={p.id} className="rounded-md border-2 border-ink-900 bg-card-50 p-4 shadow-hard-sm">
-            <div className="flex items-center gap-3">
+        {ctx.feed.map((p, i) => (
+          <article key={p.id} className="sticker-in overflow-hidden rounded-md border-2 border-ink-900 bg-card-50 shadow-hard-sm" style={{ "--rd": `${i * 80}ms` } as React.CSSProperties}>
+            <div className="flex items-center gap-3 p-4 pb-3">
               <Avatar name={p.author} tone={p.tone} />
               <div className="min-w-0 flex-1">
                 <p className="font-display text-[14.5px] leading-tight font-bold text-ink-900">{p.author}</p>
                 <p className="text-[11.5px] text-ink-400">{p.dog}{p.group ? ` · ${p.group}` : ""} · {p.time}</p>
               </div>
+              {p.group && <Chip tone="sky">{p.group}</Chip>}
             </div>
-            <p className="mt-3 text-[13.5px] leading-relaxed text-ink-600">{p.text}</p>
-            {p.place && (
-              <p className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-moss-600">
-                <IcPin className="h-4 w-4" /> {p.place}
-              </p>
+            {p.photo && (
+              <div className="relative mx-4 mb-1 h-44 overflow-hidden rounded-sm border-2 border-ink-900">
+                <img src={p.photo} alt={p.dog} className="photo-zoom h-full w-full object-cover" loading="lazy" />
+                {p.place && (
+                  <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-sm border-2 border-pine-950 bg-lime-400 px-2 py-0.5 font-mono text-[10px] font-bold text-pine-950 shadow-hard-sm">
+                    <IcPin className="h-3 w-3" /> {p.place}
+                  </span>
+                )}
+              </div>
             )}
+            <p className="px-4 pt-3 text-[13.5px] leading-relaxed text-ink-600">{p.text}</p>
             {p.event && (
-              <div className="mt-3 rounded-sm border-2 border-ink-900 bg-paper-100 p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-display text-[14px] leading-tight font-bold text-ink-900">{p.event.title}</p>
-                    <p className="mt-0.5 font-mono text-[10.5px] uppercase tracking-wider text-ink-400">{p.event.when}</p>
-                  </div>
+              <div className="mx-4 mt-3 overflow-hidden rounded-sm border-2 border-ink-900">
+                <div className="grad-lagoon flex items-center gap-2 px-3 py-1.5">
+                  <IcCal className="h-3.5 w-3.5 text-pine-950" />
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-pine-950">Evento di gruppo</p>
+                </div>
+                <div className="bg-paper-100 p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-display text-[14px] leading-tight font-bold text-ink-900">{p.event.title}</p>
+                      <p className="mt-0.5 font-mono text-[10.5px] uppercase tracking-wider text-ink-400">{p.event.when}</p>
+                    </div>
                   <button
                     onClick={() => ctx.toggleRsvp(p.event!.id)}
                     className={`shrink-0 rounded-sm border-2 border-ink-900 px-3 py-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider shadow-hard-sm transition-transform hover:-translate-y-0.5 ${
@@ -201,9 +218,10 @@ export function CommunityScreen({ ctx }: { ctx: AppCtx }) {
                     {ctx.rsvps[p.event.id] ? "Parteciperai" : "RSVP sì"}
                   </button>
                 </div>
-                <p className="mt-2 text-[11.5px] text-ink-400">
-                  <strong className="text-ink-900">{p.event.going + (ctx.rsvps[p.event.id] ? 1 : 0)}</strong> cani confermati · capienza 20 · evento per profili verificati
-                </p>
+                  <p className="mt-2 text-[11.5px] text-ink-400">
+                    <strong className="text-ink-900">{p.event.going + (ctx.rsvps[p.event.id] ? 1 : 0)}</strong> cani confermati · capienza 20 · evento per profili verificati
+                  </p>
+                </div>
               </div>
             )}
             <div className="mt-3 flex items-center gap-5 border-t-2 border-dashed border-ink-900/15 pt-3">
@@ -281,7 +299,7 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
                   <span className="shrink-0 rounded-sm bg-lime-400/30 px-2 py-1 font-mono text-[10.5px] font-bold text-pine-800">+{m.zampe}</span>
                 </div>
                 <div className="mt-2.5 flex items-center gap-3">
-                  <div className="flex-1"><ProgressBar pct={(m.prog / m.goal) * 100} tone={complete ? "moss" : "lime"} /></div>
+                  <div className="flex-1"><ProgressBar pct={(m.prog / m.goal) * 100} tone={complete ? "moss" : (m.tone as "lime" | "amber" | "sky")} /></div>
                   <span className="font-mono text-[11px] font-bold text-ink-600">{m.prog}/{m.goal}</span>
                   {complete && !m.claimed && (
                     <button
@@ -328,7 +346,7 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
             return (
               <div key={d.id} className="overflow-hidden rounded-md border-2 border-ink-900 bg-card-50 shadow-hard-sm">
                 <button onClick={() => setHealthOpen(open ? null : d.id)} className="flex w-full items-center gap-3 p-3.5 text-left">
-                  <Avatar name={d.name} tone={d.tone} />
+                  <Sticker src={d.photo} alt={d.name} className="h-14 w-14" tilt={d.id === "fido" ? -4 : 4} />
                   <div className="min-w-0 flex-1">
                     <p className="font-display text-[15.5px] leading-tight font-bold text-ink-900">{d.name}</p>
                     <p className="text-[11.5px] text-ink-400">{d.breed} · {d.age} · {d.sex} · {d.size}</p>
@@ -391,6 +409,7 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
 const TONES_LOCAL: Record<string, string> = {
   lime: "bg-lime-400 text-pine-950", amber: "bg-amber-450 text-ink-900", flame: "bg-flame-500 text-paper-50",
   moss: "bg-moss-500 text-paper-50", pine: "bg-pine-800 text-lime-400", sage: "bg-sage-200 text-pine-900",
+  sky: "bg-sky-450 text-pine-950",
 };
 
 /* ================= CHECKLIST BENESSERE → CHECK-IN ================= */
