@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  CERTIFIED_PLACE, CHAT_REPLIES, GROUPS, INITIAL_MEETINGS, ME, MISSIONS, MY_DOGS, NOTIF_SEED, POSTS,
-  SUGGESTIONS, type Dog, type Group, type Meeting, type Mission, type Notif, type Post, type Suggestion, type Tab,
+  CERTIFIED_PLACE, CHAT_REPLIES, CONSENTS, CONSENT_LOG_SEED, EVENTS, GROUPS, INITIAL_MEETINGS, ME, MISSIONS,
+  MY_DOGS, NOTIF_SEED, POSTS, REMATCH, SUGGESTIONS,
+  type AppEvent, type ConsentItem, type Dog, type Group, type LogEntry, type Meeting, type Mission,
+  type Notif, type Partner, type Post, type Suggestion, type Tab,
 } from "./app/data";
 import type { AppCtx, ToastItem } from "./app/ui";
 import { IcMoon, IcSun, TabBar, Toasts, fireConfetti } from "./app/ui";
 import { HomeScreen, MatchScreen, ChatDrawer } from "./app/screens-a";
-import { MeetScreen, CommunityScreen, ProfileScreen, ChecklistModal, RatingModal, ReportModal } from "./app/screens-b";
+import { MeetScreen, ProfileScreen, ChecklistModal, RatingModal, ReportModal } from "./app/screens-b";
+import { CommunityHub, WhatsNewSheet } from "./app/screens-c";
 import { PawSolid, IconBone, IconHeartPaw } from "./components/icons";
 import { IcBell, TAB_META } from "./app/ui";
 
@@ -23,7 +26,7 @@ function useDogPhotos() {
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    const all: Dog[] = [...MY_DOGS, ...SUGGESTIONS.map((s) => s.dog), ...INITIAL_MEETINGS.map((m) => m.dog)];
+    const all: Dog[] = [...MY_DOGS, ...SUGGESTIONS.map((s) => s.dog), ...INITIAL_MEETINGS.map((m) => m.dog), ...REMATCH.map((s) => s.dog)];
     const byBreed = new Map<string, string[]>();
     for (const d of all) {
       const list = byBreed.get(d.breedKey) ?? [];
@@ -104,6 +107,69 @@ export default function App() {
 
   /* foto reali dei cani */
   const { photos, loading: photosLoading } = useDogPhotos();
+
+  /* ---------- Fase 2 ---------- */
+  const [events, setEvents] = useState<AppEvent[]>(EVENTS);
+  const [redeemed, setRedeemed] = useState<Record<string, boolean>>({});
+  const [consents, setConsents] = useState<ConsentItem[]>(CONSENTS);
+  const [consentLog, setConsentLog] = useState<LogEntry[]>(CONSENT_LOG_SEED);
+  const [unlocked, setUnlocked] = useState<string[]>([]);
+  const [whatsNew, setWhatsNew] = useState(() => {
+    try { return localStorage.getItem("paw-w2-seen") !== "1"; } catch { return true; }
+  });
+
+  const nowLabel = () => new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+
+  const toggleEventRsvp = (id: string) => {
+    const ev = events.find((e) => e.id === id);
+    if (!ev) return;
+    const joining = !ev.joined;
+    setEvents((prev) => prev.map((e) => (e.id === id ? { ...e, joined: joining, going: e.going + (joining ? 1 : -1) } : e)));
+    if (joining) {
+      addZampe(20);
+      bumpMission("m4");
+      toast("RSVP registrato · +20 Zampe · missione stagione +1", "zampe");
+    } else {
+      toast("RSVP annullato", "warn");
+    }
+  };
+
+  const createEvent = (e: { title: string; group: string; when: string; place: string; cap: number }) => {
+    const ev: AppEvent = { id: `ev-${Date.now()}`, ...e, going: 1, tone: "amber", mine: true, joined: true };
+    setEvents((prev) => [ev, ...prev]);
+    addZampe(40);
+    bumpMission("m4");
+    if (!unlocked.includes("b7")) {
+      setUnlocked((u) => [...u, "b7"]);
+      toast("Badge «Organizzatore» sbloccato!", "ok");
+    }
+    fireConfetti();
+    toast("Evento pubblicato · +40 Zampe", "zampe");
+    pushNotif(`Il tuo evento «${e.title}» è live nel gruppo ${e.group}.`, "community");
+  };
+
+  const redeem = (p: Partner) => {
+    if (redeemed[p.id] || zampe < p.cost) {
+      toast(`Servono ${p.cost - zampe} Zampe in più per questo premio`, "warn");
+      return;
+    }
+    setZampe((z) => z - p.cost);
+    setRedeemed((r) => ({ ...r, [p.id]: true }));
+    fireConfetti();
+    toast(`Voucher «${p.deal}» salvato da ${p.name}`, "ok");
+  };
+
+  const toggleConsent = (id: string) => {
+    const item = consents.find((c) => c.id === id);
+    if (!item) return;
+    const nextOn = !item.on;
+    setConsents((prev) => prev.map((c) => (c.id === id ? { ...c, on: nextOn } : c)));
+    setConsentLog((log) => [
+      { id: `l-${Date.now()}`, text: `${nextOn ? "Conferma" : "Revoca"} · ${item.label}`, time: `oggi · ${nowLabel()}` },
+      ...log,
+    ]);
+    toast(nextOn ? "Consenso confermato · voce aggiunta al registro" : "Consenso revocato · voce aggiunta al registro", nextOn ? "ok" : "warn");
+  };
 
   const activeDog = MY_DOGS.find((d) => d.id === activeDogId)!;
 
@@ -233,6 +299,10 @@ export default function App() {
     readNotifs: () => setNotifs((n) => n.map((x) => ({ ...x, read: true }))),
     toast,
     feed, toggleLike, groups, toggleGroup, rsvps, toggleRsvp,
+    events, toggleEventRsvp, createEvent,
+    redeemed, redeem,
+    consents, toggleConsent, consentLog,
+    unlocked,
   };
 
   const badge = meetings.filter((m) => !m.past).length;
@@ -264,7 +334,7 @@ export default function App() {
           PawConnect · demo interattiva del PRD v2.0
         </p>
         <p className="absolute right-8 bottom-6 font-mono text-[11px] uppercase tracking-[0.24em] text-sage-300/70">
-          dati simulati · build Moonshot
+          dati simulati · build Moonshot · Fase 2 «Branco»
         </p>
       </div>
 
@@ -284,7 +354,7 @@ export default function App() {
                 <rect x="2.5" y="2.5" width="13" height="7" rx="1" fill="currentColor" />
                 <rect x="21.5" y="3.5" width="2" height="5" rx="1" fill="currentColor" />
               </svg>
-              <span className="rounded-sm bg-pine-800 px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider text-lime-400">demo</span>
+              <span className="rounded-sm bg-pine-800 px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider text-lime-400">fase 2 · beta</span>
             </span>
           </div>
 
@@ -349,7 +419,7 @@ export default function App() {
             {tab === "home" && <HomeScreen ctx={ctx} />}
             {tab === "match" && <MatchScreen ctx={ctx} />}
             {tab === "incontri" && <MeetScreen ctx={ctx} />}
-            {tab === "community" && <CommunityScreen ctx={ctx} />}
+            {tab === "community" && <CommunityHub ctx={ctx} />}
             {tab === "profilo" && <ProfileScreen ctx={ctx} />}
           </div>
 
@@ -361,6 +431,14 @@ export default function App() {
           <ChecklistModal meetingId={modal.checklist} ctx={ctx} onClose={() => setModal((m) => ({ ...m, checklist: null }))} />
           <RatingModal meetingId={modal.rating} ctx={ctx} onClose={() => setModal((m) => ({ ...m, rating: null }))} />
           <ReportModal meetingId={modal.report} ctx={ctx} onClose={() => setModal((m) => ({ ...m, report: null }))} />
+          {whatsNew && (
+            <WhatsNewSheet
+              onClose={() => {
+                setWhatsNew(false);
+                try { localStorage.setItem("paw-w2-seen", "1"); } catch { /* no storage */ }
+              }}
+            />
+          )}
         </div>
       </div>
     </div>

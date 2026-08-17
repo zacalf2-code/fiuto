@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
-  BADGES, ME, MY_DOGS, RATING_TAGS_DOG, RATING_TAGS_OWNER, REPORT_CATS, WELFARE_CHECKS,
-  levelFor, type Meeting,
+  BADGES, ME, MY_DOGS, PARTNERS, RATING_TAGS_DOG, RATING_TAGS_OWNER, REPORT_CATS, SEASON, WELFARE_CHECKS,
+  levelFor, type Meeting, type Partner,
 } from "./data";
 import {
   type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, Stars, Sticker, Toggle,
@@ -133,17 +133,14 @@ function MeetingCard({ m, ctx }: { m: Meeting; ctx: AppCtx }) {
   );
 }
 
-/* ================= COMMUNITY ================= */
-export function CommunityScreen({ ctx }: { ctx: AppCtx }) {
+/* ================= COMMUNITY · FEED (usato dal Branco Hub) ================= */
+export function FeedSection({ ctx }: { ctx: AppCtx }) {
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="font-display text-[1.6rem] font-extrabold text-ink-900">Il Branco</h2>
-          <p className="text-[12.5px] text-ink-400">Feed, gruppi ed eventi della tua zona</p>
-        </div>
+        <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-ink-400">Feed attività · algoritmo o cronologico, a scelta</p>
         <button
-          onClick={() => ctx.toast("Demo: l'editor dei post arriva nella Fase 2", "ok")}
+          onClick={() => ctx.toast("Demo: l'editor dei post è nel piano di rilascio", "ok")}
           className="flex items-center gap-1.5 rounded-sm border-2 border-ink-900 bg-lime-400 px-3 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-900 shadow-hard-sm transition-transform hover:-translate-y-0.5"
         >
           <IcPlus className="h-4 w-4" /> Post
@@ -259,6 +256,14 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
 
   return (
     <div className="space-y-5">
+      {/* stagione a tema (FR-G06) */}
+      <section className="grad-sunset relative overflow-hidden rounded-md border-2 border-ink-900 p-4 shadow-hard-sm">
+        <PawSolid className="anim-drift absolute -top-2 right-3 h-12 w-12 text-milk/25" />
+        <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.22em] text-pine-950">Stagione a tema · FR-G06</p>
+        <p className="mt-1 font-display text-lg leading-tight font-extrabold text-pine-950">{SEASON.name}</p>
+        <p className="mt-0.5 text-[12px] font-semibold text-pine-950/75">{SEASON.desc}</p>
+      </section>
+
       {/* intestazione */}
       <section className="overflow-hidden rounded-md border-2 border-ink-900 bg-pine-800 shadow-hard">
         <div className="flex items-center gap-3.5 p-4">
@@ -325,16 +330,63 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
       <section>
         <h3 className="mb-2.5 font-display text-lg font-extrabold text-ink-900">Badge</h3>
         <div className="grid grid-cols-3 gap-2.5">
-          {BADGES.map((b) => (
-            <div key={b.id} className={`rounded-md border-2 p-3 text-center transition-transform ${b.earned ? "border-ink-900 bg-card-50 shadow-hard-sm hover:-translate-y-0.5" : "border-dashed border-ink-900/25 bg-paper-100 opacity-70"}`}>
-              <span className={`mx-auto grid h-10 w-10 place-items-center rounded-sm ${b.earned ? TONES_LOCAL[b.tone] : "bg-ink-900/10 text-ink-400"}`}>
-                {b.earned ? <PawSolid className="h-5 w-5" /> : <IcLock className="h-4.5 w-4.5" />}
+          {BADGES.map((b) => {
+            const earned = b.earned || ctx.unlocked.includes(b.id);
+            return (
+            <div key={b.id} className={`rounded-md border-2 p-3 text-center transition-transform ${earned ? "border-ink-900 bg-card-50 shadow-hard-sm hover:-translate-y-0.5" : "border-dashed border-ink-900/25 bg-paper-100 opacity-70"}`}>
+              <span className={`mx-auto grid h-10 w-10 place-items-center rounded-sm ${earned ? TONES_LOCAL[b.tone] : "bg-ink-900/10 text-ink-400"} ${ctx.unlocked.includes(b.id) ? "anim-wiggle" : ""}`}>
+                {earned ? <PawSolid className="h-5 w-5" /> : <IcLock className="h-4.5 w-4.5" />}
               </span>
               <p className="mt-2 font-display text-[11.5px] leading-tight font-bold text-ink-900">{b.name}</p>
               <p className="mt-0.5 text-[9.5px] leading-tight text-ink-400">{b.desc}</p>
             </div>
-          ))}
+            );
+          })}
         </div>
+      </section>
+
+      {/* premi partner (FR-G05) */}
+      <section>
+        <div className="mb-2.5 flex items-center justify-between">
+          <h3 className="font-display text-lg font-extrabold text-ink-900">Premi Partner</h3>
+          <Chip tone="lime">obiettivo B3 · 25 partner</Chip>
+        </div>
+        <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
+          {PARTNERS.map((p, i) => {
+            const done = ctx.redeemed[p.id];
+            const afford = ctx.zampe >= p.cost;
+            return (
+              <div
+                key={p.id}
+                className="sticker-in flex w-44 shrink-0 flex-col rounded-md border-2 border-ink-900 bg-card-50 p-3.5 shadow-hard-sm"
+                style={{ "--rd": `${i * 70}ms` } as React.CSSProperties}
+              >
+                <span className={`grid h-10 w-10 place-items-center rounded-sm border-2 border-ink-900/50 ${TONES_LOCAL[p.tone]}`}>
+                  <span className="font-display text-sm font-extrabold">{p.name[0]}</span>
+                </span>
+                <p className="mt-2 font-display text-[13.5px] leading-tight font-bold text-ink-900">{p.name}</p>
+                <p className="text-[10px] uppercase tracking-wider text-ink-400">{p.type}</p>
+                <p className="mt-1.5 rounded-sm bg-lime-400/25 px-2 py-1 text-center font-mono text-[10.5px] font-bold text-pine-800">{p.deal}</p>
+                <button
+                  disabled={done || !afford}
+                  onClick={() => ctx.redeem(p)}
+                  className={`mt-auto pt-2.5 ${done || afford ? "" : "opacity-60"}`}
+                >
+                  <span className={`block w-full rounded-sm border-2 py-1.5 text-center font-mono text-[9.5px] font-bold uppercase tracking-wider transition-transform ${
+                    done
+                      ? "border-moss-600/50 bg-moss-500/15 text-moss-600"
+                      : afford
+                        ? "border-ink-900 bg-lime-400 text-ink-900 shadow-hard-sm hover:-translate-y-0.5"
+                        : "cursor-not-allowed border-ink-900/20 bg-paper-100 text-ink-400"
+                  }`}>
+                    {done ? "Voucher attivo" : `${p.cost} zampe`}
+                  </span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-[10.5px] text-ink-400">Le Zampe non sono mai acquistabili: si guadagnano col comportamento reale (FR-G01).</p>
       </section>
 
       {/* cani */}
@@ -401,6 +453,26 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
             Diritto all'oblio
           </button>
         </div>
+      </section>
+
+      {/* registro consensi (NFR-09) */}
+      <section className="rounded-md border-2 border-ink-900 bg-card-50 p-4 shadow-hard-sm">
+        <div className="flex items-center justify-between">
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-flame-600">Registro consensi · immutabile</p>
+          <IcLock className="h-4 w-4 text-ink-400" />
+        </div>
+        <p className="mt-1 text-[12px] text-ink-400">Ogni scelta lascia una voce verificabile, come richiesto dall'audit GDPR (NFR-09).</p>
+        <ul className="mt-3 space-y-2">
+          {ctx.consentLog.map((l, i) => (
+            <li key={l.id} className="sticker-in flex items-center justify-between gap-3 rounded-sm bg-paper-100 px-3 py-2" style={{ "--rd": `${i * 60}ms` } as React.CSSProperties}>
+              <span className="flex items-center gap-2 text-[12px] font-semibold text-ink-900">
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${l.text.startsWith("Revoca") ? "bg-flame-500" : "bg-moss-500"}`} />
+                {l.text}
+              </span>
+              <span className="shrink-0 font-mono text-[10px] text-ink-400">{l.time}</span>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

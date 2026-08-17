@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ME, MY_DOGS, levelFor, type Meeting, type Suggestion } from "./data";
+import { ME, MY_DOGS, REMATCH, levelFor, type Meeting, type Suggestion } from "./data";
 import {
   type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, ScoreRing, Sticker,
   IcChat, IcChevR, IcClock, IcPin, IcSend, IcShieldSm, IcSpark, elapsedLabel, useTicker,
@@ -195,6 +195,8 @@ export function HomeScreen({ ctx }: { ctx: AppCtx }) {
 /* ================= MATCH ================= */
 export function MatchScreen({ ctx }: { ctx: AppCtx }) {
   const [slotFor, setSlotFor] = useState<Suggestion | null>(null);
+  const [reReq, setReReq] = useState<string[]>([]);
+  const [reTarget, setReTarget] = useState<string | null>(null);
   const list = ctx.suggestions.filter((s) => s.forDog === ctx.activeDog.id);
 
   return (
@@ -265,12 +267,60 @@ export function MatchScreen({ ctx }: { ctx: AppCtx }) {
         </article>
       ))}
 
-      <SlotModal s={slotFor} onClose={() => setSlotFor(null)} ctx={ctx} />
+      {/* matching v2 · collaborative (Fase 2) */}
+      <section className="pt-2">
+        <div className="grad-forest relative overflow-hidden rounded-md border-2 border-ink-900 p-3.5 shadow-hard-sm">
+          <PawSolid className="anim-drift absolute -bottom-2 right-3 h-11 w-11 text-lime-400/20" />
+          <p className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-lime-400">
+            <IcSpark className="h-4 w-4" /> Il branco consiglia · matching v2
+          </p>
+          <p className="mt-1 text-[12px] leading-snug text-sage-200">
+            Collaborative filtering: compagni scelti da proprietari con uno storico simile al tuo.
+          </p>
+        </div>
+        <div className="mt-3 space-y-3">
+          {REMATCH.map((s, i) => {
+            const requested = reReq.includes(s.id);
+            return (
+              <article key={s.id} className="sticker-in flex items-center gap-3 rounded-md border-2 border-ink-900 bg-card-50 p-3 shadow-hard-sm" style={{ "--rd": `${i * 90}ms` } as React.CSSProperties}>
+                <Avatar name={s.dog.name} tone={s.dog.tone} img={ctx.photo(s.dog.id)} />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5 font-display text-[15px] leading-tight font-bold text-ink-900">
+                    {s.dog.name}
+                    <span className="rounded-sm bg-sky-450/30 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-sky-600">{s.score}% branco</span>
+                  </p>
+                  <p className="text-[11.5px] text-ink-600">{s.dog.breed} · {s.distance} · con {s.owner.name}</p>
+                  <p className="mt-0.5 truncate text-[11px] text-ink-400">{s.reasons[0]}</p>
+                </div>
+                {requested ? (
+                  <span className="shimmer shrink-0 rounded-sm border-2 border-amber-450/60 bg-amber-450/15 px-2.5 py-1.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-amber-700">in attesa</span>
+                ) : (
+                  <button
+                    onClick={() => { setReTarget(s.id); setSlotFor(s); }}
+                    className="shrink-0 rounded-sm border-2 border-ink-900 bg-lime-400 px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-900 shadow-hard-sm transition-transform hover:-translate-y-0.5"
+                  >
+                    Proponi
+                  </button>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <SlotModal
+        s={slotFor}
+        onClose={() => setSlotFor(null)}
+        ctx={ctx}
+        onDone={() => {
+          if (reTarget) { setReReq((p) => [...p, reTarget]); setReTarget(null); }
+        }}
+      />
     </div>
   );
 }
 
-function SlotModal({ s, onClose, ctx }: { s: Suggestion | null; onClose: () => void; ctx: AppCtx }) {
+function SlotModal({ s, onClose, onDone, ctx }: { s: Suggestion | null; onClose: () => void; onDone?: () => void; ctx: AppCtx }) {
   return (
     <Modal open={!!s} onClose={onClose} kicker="Proposta di incontro" title={s ? `${ctx.activeDog.name} × ${s.dog.name}` : ""}>
       {s && (
@@ -284,7 +334,7 @@ function SlotModal({ s, onClose, ctx }: { s: Suggestion | null; onClose: () => v
           {s.slots.map((slot, i) => (
             <button
               key={slot}
-              onClick={() => { ctx.propose(s, slot); onClose(); }}
+              onClick={() => { ctx.propose(s, slot); onDone?.(); onClose(); }}
               className="group flex w-full items-center justify-between rounded-sm border-2 border-ink-900/25 bg-paper-50 px-4 py-3 transition-all hover:border-ink-900 hover:bg-lime-400/30 hover:-translate-y-0.5"
             >
               <span className="flex items-center gap-2.5 font-display text-[15px] font-bold text-ink-900">

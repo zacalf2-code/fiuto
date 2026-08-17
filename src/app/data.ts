@@ -42,10 +42,14 @@ export interface Post {
   likes: number; liked?: boolean; comments: number; time: string; group?: string;
   event?: { id: string; title: string; when: string; going: number };
 }
-export interface Group { id: string; name: string; members: number; joined?: boolean; tone: Tone }
-export interface Mission { id: string; title: string; desc: string; goal: number; zampe: number; prog: number; claimed?: boolean; tone: Tone }
+export interface Group { id: string; name: string; members: number; joined?: boolean; tone: Tone; desc?: string }
+export interface Mission { id: string; title: string; desc: string; goal: number; zampe: number; prog: number; claimed?: boolean; tone: Tone; seasonal?: boolean }
 export interface Badge { id: string; name: string; desc: string; earned: boolean; tone: Tone }
 export interface Notif { id: string; text: string; time: string; tab: Tab; read?: boolean }
+export interface AppEvent { id: string; title: string; group: string; when: string; place: string; going: number; cap: number; tone: Tone; joined?: boolean; mine?: boolean }
+export interface Partner { id: string; name: string; type: string; deal: string; cost: number; tone: Tone }
+export interface ConsentItem { id: string; label: string; art: string; on: boolean }
+export interface LogEntry { id: string; text: string; time: string }
 
 /* ---------- utente demo ---------- */
 export const ME = {
@@ -208,16 +212,18 @@ export const POSTS: Post[] = [
 ];
 
 export const GROUPS: Group[] = [
-  { id: "g1", name: "Beagle Lovers Milano", members: 148, joined: true, tone: "amber" },
-  { id: "g2", name: "Golden Club Italia", members: 86, tone: "lime" },
-  { id: "g3", name: "Cuccioli Milano", members: 210, tone: "flame" },
-  { id: "g4", name: "Trekking a 4 zampe", members: 64, joined: true, tone: "moss" },
+  { id: "g1", name: "Beagle Lovers Milano", members: 148, joined: true, tone: "amber", desc: "Raduni, fiuto e merende" },
+  { id: "g2", name: "Golden Club Italia", members: 86, tone: "lime", desc: "Il club dei morbidi per eccellenza" },
+  { id: "g3", name: "Cuccioli Milano", members: 210, tone: "flame", desc: "Socializzazione nelle finestre sensibili" },
+  { id: "g4", name: "Trekking a 4 zampe", members: 64, joined: true, tone: "moss", desc: "Sentieri, zaini e code felici" },
+  { id: "g5", name: "Rescue & Timidi", members: 122, tone: "sky", desc: "Percorsi graduali per cani selettivi" },
 ];
 
 export const MISSIONS: Mission[] = [
   { id: "m1", title: "Incontra 2 nuovi compagni", desc: "Completa 2 incontri con check-in questa settimana.", goal: 2, zampe: 100, prog: 1, tone: "lime" },
   { id: "m2", title: "Voci di branco", desc: "Lascia 3 feedback post-incontro entro domenica.", goal: 3, zampe: 60, prog: 2, tone: "amber" },
   { id: "m3", title: "Esplora un nuovo parco", desc: "Fai check-in in un luogo dove non sei mai stata.", goal: 1, zampe: 40, prog: 0, tone: "sky" },
+  { id: "m4", title: "Sfida di stagione · Primavera", desc: "Partecipa a 2 eventi di gruppo durante la stagione.", goal: 2, zampe: 120, prog: 0, tone: "flame", seasonal: true },
 ];
 
 export const BADGES: Badge[] = [
@@ -227,6 +233,7 @@ export const BADGES: Badge[] = [
   { id: "b4", name: "Custode del Benessere", desc: "10 checklist delle 5 libertà completate", earned: false, tone: "flame" },
   { id: "b5", name: "Alfa del Quartiere", desc: "Top 10 della classifica di zona", earned: false, tone: "pine" },
   { id: "b6", name: "Zampa d'Oro", desc: "50 incontri riusciti complessivi", earned: false, tone: "sky" },
+  { id: "b7", name: "Organizzatore", desc: "Hai creato un evento di gruppo", earned: false, tone: "flame" },
 ];
 
 export const WELFARE_CHECKS = [
@@ -270,3 +277,76 @@ export const NOTIF_SEED: Notif[] = [
   { id: "n1", text: "Davide ha confermato l'incontro di oggi alle 18:30 al Parco delle Cave.", time: "17:12", tab: "incontri" },
   { id: "n2", text: "Missione «Voci di branco»: manca 1 feedback per completarla (+60 Zampe).", time: "12:40", tab: "profilo" },
 ];
+
+/* ================= FASE 2 · BRANCO ================= */
+
+export const EVENTS: AppEvent[] = [
+  { id: "ev1", title: "Camminata al fiume · Beagle & friends", group: "Beagle Lovers Milano", when: "Domenica · 09:30", place: "Alzaia Naviglio Grande", going: 14, cap: 20, tone: "flame" },
+  { id: "ev2", title: "Apericucciolo al parco", group: "Cuccioli Milano", when: "Venerdì · 18:00", place: "Giardini Montanelli", going: 9, cap: 15, tone: "sky" },
+  { id: "ev3", title: "Passeggiata parallela · cani timidi", group: "Rescue & Timidi", when: "Sabato · 17:00", place: "Parco Nord", going: 6, cap: 8, tone: "moss" },
+];
+
+export const LEADERBOARD: { name: string; dog: string; tone: Tone; zampe: number }[] = [
+  { name: "Luca M.", dog: "Milo · Beagle", tone: "flame", zampe: 2480 },
+  { name: "Paolo F.", dog: "Luna · Levriero", tone: "sage", zampe: 2210 },
+  { name: "Chiara B.", dog: "Zoe · Boxer", tone: "amber", zampe: 1990 },
+  { name: "Anna G.", dog: "Teo · Golden", tone: "moss", zampe: 1150 },
+  { name: "Marco T.", dog: "Rocco · Setter", tone: "sky", zampe: 980 },
+  { name: "Elena P.", dog: "Kira · Border Collie", tone: "pine", zampe: 760 },
+];
+export const LEADER_BASELINE = 900; /* storico stagionale di Martina, si somma alle Zampe live */
+
+export const PARTNERS: Partner[] = [
+  { id: "p1", name: "Bau Bau Shop", type: "Pet store · Isola", deal: "−15% sulla spesa", cost: 120, tone: "lime" },
+  { id: "p2", name: "Clinica Vet Isola", type: "Veterinario partner", deal: "Visita −20%", cost: 200, tone: "moss" },
+  { id: "p3", name: "Toelettatura Fuffy", type: "Toelettatura", deal: "Bagno −25%", cost: 150, tone: "sky" },
+  { id: "p4", name: "AssicuraPet", type: "Assicurazione", deal: "1 mese gratis", cost: 300, tone: "amber" },
+  { id: "p5", name: "Doggy Day Camp", type: "Asilo diurno", deal: "Giorno di prova", cost: 250, tone: "flame" },
+  { id: "p6", name: "Pizzeria Quattro Zampe", type: "Locale pet-friendly", deal: "Snack offerto", cost: 80, tone: "pine" },
+];
+
+export const CONSENTS: ConsentItem[] = [
+  { id: "c1", label: "Dati profilo e matching IA", art: "art. 6.1.a GDPR", on: true },
+  { id: "c2", label: "Posizione approssimata (raggio)", art: "art. 7 GDPR", on: true },
+  { id: "c3", label: "Foto degli incontri nel feed", art: "art. 6.1.a GDPR", on: true },
+  { id: "c4", label: "Dati anonimizzati per ricerca etologica", art: "art. 9.2.a GDPR", on: false },
+  { id: "c5", label: "Notifiche push e promemoria", art: "ePrivacy", on: true },
+];
+
+export const CONSENT_LOG_SEED: LogEntry[] = [
+  { id: "l1", text: "Conferma · Dati profilo e matching IA", time: "12/02 · 09:14" },
+  { id: "l2", text: "Revoca · Dati anonimizzati per ricerca etologica", time: "12/02 · 09:16" },
+  { id: "l3", text: "Export dati richiesto (art. 20 · portabilità)", time: "28/01 · 18:02" },
+];
+
+export const REMATCH: Suggestion[] = [
+  {
+    id: "rm1", forDog: "any",
+    dog: { id: "rocky", name: "Rocky", breed: "Pastore Australiano", age: "3 anni", sex: "Maschio", size: "Media", energy: 4, style: "Rincorsa & agility", temperament: "Socievole", tone: "sky", breedKey: "cattledog/australian", healthVerified: false, microchip: "—", vaccines: [], notes: "" },
+    owner: { name: "Giorgia L.", rating: 4.9, reviews: 33, verified: true, tag: "Sportiva agility" },
+    score: 87, distance: "1,9 km",
+    reasons: ["Scelto da 6 proprietari affini al tuo branco", "Re-match ricorrente nel quartiere", "Energia e stile compatibili"],
+    slots: ["Giovedì · 18:30", "Sabato · 17:00", "Domenica · 11:00"],
+  },
+  {
+    id: "rm2", forDog: "any",
+    dog: { id: "peggy", name: "Peggy", breed: "Carlino", age: "4 anni", sex: "Femmina", size: "Piccola", energy: 2, style: "Giochi lenti", temperament: "Tranquilla", tone: "amber", breedKey: "pug", healthVerified: false, microchip: "—", vaccines: [], notes: "" },
+    owner: { name: "Sara V.", rating: 4.8, reviews: 29, verified: true, tag: "Neofita del rescue" },
+    score: 81, distance: "2,4 km",
+    reasons: ["Il branco di Nina la consiglia", "3 incontri riusciti questa settimana", "Formato breve ideale"],
+    slots: ["Venerdì · 17:00", "Sabato · 10:00", "Domenica · 16:30"],
+  },
+];
+
+export const WHATS_NEW: { title: string; desc: string; tone: Tone }[] = [
+  { title: "Classifiche di quartiere", desc: "Opt-in, mensili, basate solo su attività di benessere (FR-G04).", tone: "amber" },
+  { title: "Premi Partner", desc: "Trasforma le Zampe in sconti reali: 6 partner già attivi in Isola.", tone: "lime" },
+  { title: "Eventi di gruppo", desc: "Raduni con RSVP, capienza e luoghi certificati. Puoi anche organizzarne uno.", tone: "sky" },
+  { title: "Matching v2 · collaborative", desc: "Il branco consiglia: suggerimenti dai proprietari affini a te.", tone: "flame" },
+  { title: "Registro consensi", desc: "Log immutabile delle tue scelte privacy, DSAR self-service.", tone: "moss" },
+];
+
+export const SEASON = {
+  name: "Primavera al Parco",
+  desc: "Zampe doppie sulle missioni di esplorazione fino al 21 giugno.",
+};

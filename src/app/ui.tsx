@@ -316,7 +316,7 @@ export function elapsedLabel(from: number) {
 }
 
 /* ---------- contesto app ---------- */
-import type { Dog, Group, Meeting, Mission, Notif, Post, Suggestion } from "./data";
+import type { AppEvent, ConsentItem, Dog, Group, LogEntry, Meeting, Mission, Notif, Partner, Post, Suggestion } from "./data";
 
 export interface AppCtx {
   tab: Tab;
@@ -353,4 +353,14 @@ export interface AppCtx {
   toggleGroup: (id: string) => void;
   rsvps: Record<string, boolean>;
   toggleRsvp: (id: string) => void;
+  /* Fase 2 */
+  events: AppEvent[];
+  toggleEventRsvp: (id: string) => void;
+  createEvent: (e: { title: string; group: string; when: string; place: string; cap: number }) => void;
+  redeemed: Record<string, boolean>;
+  redeem: (p: Partner) => void;
+  consents: ConsentItem[];
+  toggleConsent: (id: string) => void;
+  consentLog: LogEntry[];
+  unlocked: string[];
 }
