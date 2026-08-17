@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { EVENTS, LEADERBOARD, LEADER_BASELINE, ME, WHATS_NEW, type Tone } from "./data";
+import { EVENTS, LEADERBOARD, LEADER_BASELINE, WHATS_NEW, type Tone } from "./data";
 import { type AppCtx, Avatar, Chip, IcCal, IcSpark, IcTrophySm, IcUsers, Modal, ProgressBar } from "./ui";
 import { FeedSection } from "./screens-b";
 import { PawSolid } from "../components/icons";
@@ -222,7 +222,7 @@ const MEDAL = ["bg-amber-450 text-ink-900", "bg-sage-200 text-pine-900", "bg-fla
 
 export function Classifiche({ ctx }: { ctx: AppCtx }) {
   const you = useMemo(
-    () => ({ name: ME.name, dog: "Fido & Nina", tone: "lime" as Tone, zampe: LEADER_BASELINE + ctx.zampe, you: true }),
+    () => ({ name: ctx.user.name, dog: ctx.dogs.map((d) => d.name).join(" & ") || "Il tuo cane", tone: "lime" as Tone, zampe: LEADER_BASELINE + ctx.zampe, you: true }),
     [ctx.zampe]
   );
   const rows = useMemo(

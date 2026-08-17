@@ -6,7 +6,7 @@ import {
 import { ConfirmModal, DogModal, ProfileEditModal } from "./screens-f";
 import {
   type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, SlotPicker, Stars, Sticker, Toggle,
-  IcCal, IcChat, IcChevR, IcEdit, IcFlagSm, IcLock, IcLogOut, IcPin, IcPlus, IcSearch, IcSend, IcShieldSm, IcTrash,
+  IcCal, IcChat, IcChevR, IcEdit, IcFlagSm, IcLock, IcLogOut, IcPin, IcPlus, IcSend, IcShieldSm, IcTrash,
 } from "./ui";
 import { PawSolid, IconCheck } from "../components/icons";
 
@@ -417,30 +417,6 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
         </div>
       </section>
 
-      {/* agente critico */}
-      <section className="paw-grid-light relative overflow-hidden rounded-md border-2 border-lime-400/50 bg-pine-900 p-4 shadow-hard">
-        <div className="flex items-center gap-3">
-          <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-sm bg-lime-400 text-pine-950 ${ctx.criticDone ? "" : "pulse-dot"}`}>
-            <IcSearch className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-[15.5px] leading-tight font-bold text-milk">Agente Critico</p>
-            <p className="text-[11.5px] leading-snug text-sage-300">Ricerca competitor, segnali di mercato e verdetto pre-sviluppo</p>
-          </div>
-          {ctx.criticDone ? (
-            <span className="shrink-0 rounded-sm border border-amber-450/60 px-2 py-1 font-mono text-[9px] font-bold tracking-wider text-amber-450 uppercase">71 · GO con riserve</span>
-          ) : (
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-flame-500 pulse-dot" />
-          )}
-        </div>
-        <button
-          onClick={ctx.openCritic}
-          className="mt-3 w-full rounded-sm border-2 border-lime-400 py-2.5 font-mono text-[11.5px] font-bold uppercase tracking-wider text-lime-400 transition-colors hover:bg-lime-400 hover:text-pine-950"
-        >
-          {ctx.criticDone ? "Rileggi il verdetto" : "Avvia analisi di mercato"}
-        </button>
-      </section>
-
       {/* missioni */}
       <section>
         <h3 className="mb-2.5 font-display text-lg font-extrabold text-ink-900">Missioni della settimana</h3>
@@ -607,7 +583,16 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
           <button onClick={() => ctx.toast("Export richiesto: riceverai il file JSON via email (art. 20)", "ok")} className="flex-1 rounded-sm border-2 border-ink-900 bg-paper-50 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-900 transition-colors hover:bg-lime-400">
             Esporta dati
           </button>
-          <button onClick={() => { if (window.confirm("Esercitare il diritto all'oblio (art. 17 GDPR)? Tutti i tuoi dati locali verranno cancellati definitivamente.")) ctx.resetAll(); }} className="flex-1 rounded-sm border-2 border-ink-900 bg-paper-50 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-flame-600 transition-colors hover:bg-flame-500/10">
+          <button
+            onClick={() => setConfirm({
+              title: "Diritto all'oblio",
+              desc: "Art. 17 GDPR: tutti i tuoi dati su questo dispositivo — account, cani, incontri, progressi — verranno cancellati definitivamente e tornerai alla schermata di accesso.",
+              label: "Cancella tutto",
+              tone: "flame",
+              onYes: () => ctx.deleteAccount(),
+            })}
+            className="flex-1 rounded-sm border-2 border-ink-900 bg-paper-50 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-flame-600 transition-colors hover:bg-flame-500/10"
+          >
             Diritto all'oblio
           </button>
         </div>
@@ -639,14 +624,32 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
         <p className="mt-1 text-[12px] leading-snug text-ink-600">
           Progressi, consensi e preferenze sono salvati su questo dispositivo e restano anche dopo il ricaricamento — come in un'app reale.
         </p>
-        <button
-          onClick={() => {
-            if (window.confirm("Azzerare tutti i dati della demo e ricominciare da capo?")) ctx.resetAll();
-          }}
-          className="mt-3 w-full rounded-sm border-2 border-ink-900 bg-paper-50 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-flame-600 transition-colors hover:bg-flame-500/10"
-        >
-          Azzera dati e ricomincia
-        </button>
+        <div className="mt-3 flex gap-2">
+          <button
+            onClick={() => setConfirm({
+              title: "Azzera i dati",
+              desc: "Cancella incontri, zampe, missioni, feed e preferenze di questo account su questo dispositivo. L'account e l'accesso restano attivi.",
+              label: "Azzera dati",
+              tone: "amber",
+              onYes: () => ctx.resetData(),
+            })}
+            className="flex-1 rounded-sm border-2 border-ink-900 bg-paper-50 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-900 transition-colors hover:bg-amber-450/30"
+          >
+            Azzera dati
+          </button>
+          <button
+            onClick={() => setConfirm({
+              title: "Esci dall'account",
+              desc: "Uscirai da PetMeet su questo dispositivo. Potrai accedere di nuovo quando vuoi: i tuoi dati restano salvati.",
+              label: "Esci",
+              tone: "amber",
+              onYes: () => ctx.logout(),
+            })}
+            className="flex items-center justify-center gap-1.5 rounded-sm border-2 border-ink-900 bg-paper-50 px-3 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-900 transition-colors hover:bg-lime-400/40"
+          >
+            <IcLogOut className="h-3.5 w-3.5" /> Esci
+          </button>
+        </div>
       </section>
     </div>
   );
@@ -666,7 +669,7 @@ export function ChecklistModal({ meetingId, ctx, onClose }: { meetingId: string 
   const close = () => { setChecks(WELFARE_CHECKS.map(() => false)); onClose(); };
 
   return (
-    <Modal open={!!meetingId} onClose={close} kicker="Welfare Engine · 5 libertà" title={m ? `Checklist per ${m.dog.name} × ${MY_DOGS.find((d) => d.id === m.myDogId)?.name}` : ""}>
+    <Modal open={!!meetingId} onClose={close} kicker="Welfare Engine · 5 libertà" title={m ? `Checklist per ${m.dog.name} × ${ctx.dogs.find((d: Dog) => d.id === m.myDogId)?.name ?? ""}` : ""}>
       <p className="text-[13px] leading-snug text-ink-600">
         La checklist è <strong className="text-ink-900">obbligatoria prima di ogni check-in</strong> (FR-X03): garantisce che l'incontro parta nelle condizioni giuste per entrambi i cani.
       </p>

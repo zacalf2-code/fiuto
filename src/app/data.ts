@@ -367,69 +367,7 @@ export const SEASON = {
   desc: "Zampe doppie sulle missioni di esplorazione fino al 21 giugno.",
 };
 
-/* ================= AGENTE CRITICO · ricerca di mercato (fonti 2026) ================= */
-export type Threat = "bassa" | "media" | "alta" | "critica";
-export interface Competitor { name: string; geo: string; focus: string; threat: Threat; note: string }
 
-export const CRITIC_COMPETITORS: Competitor[] = [
-  { name: "PetMeet (Google Play)", geo: "IT · EU", focus: "Social network + dating per amanti degli animali", threat: "critica", note: "Collisione diretta sul brand: due app omonime già pubblicate negli store." },
-  { name: "PlayDate", geo: "USA", focus: "Dog playdate matching nelle città", threat: "alta", note: "Pure competitor più maturo, ma senza presidio EU né welfare engine." },
-  { name: "Pawmates", geo: "Canada", focus: "«Tinder per cani»: meetup di quartiere + feed", threat: "media", note: "Crescita community-led; modello nordamericano, assente in Europa." },
-  { name: "DogDate", geo: "Globale", focus: "Playdate + breeding match", threat: "media", note: "Nuovo entrante, posizionamento ibrido ancora debole." },
-  { name: "BarkHappy", geo: "USA", focus: "Social dei dog park ed eventi", threat: "media", note: "Pioniere storico a crescita stagnante: segnale sul ciclo di vita della categoria." },
-  { name: "Fiemigo", geo: "Italia", focus: "Marketplace dog walking & sitting", threat: "bassa", note: "Servizi, non social: brand forte in Italia ma non sovrapposto." },
-  { name: "Rover · Pawshake · Gudog", geo: "EU · US", focus: "Marketplace servizi pet", threat: "bassa", note: "Validano la spesa dei pet owner sui servizi: partner potenziali, non rivali." },
-];
-
-export const CRITIC_MARKET = [
-  { k: "90 mln", v: "cani domestici in UE (FEDIAF): domanda enorme e frammentata" },
-  { k: "$320 mld", v: "mercato globale pet care, CAGR ~6%: crescita strutturale confermata dagli analisti" },
-  { k: "0", v: "pure competitor di socializzazione canina con presidio EU: whitespace reale" },
-];
-
-export const CRITIC_RISKS = [
-  "Liquidità iperlocale: senza densità di quartiere il matching restituisce il vuoto e l'app muore in 8 settimane.",
-  "Un solo incidente grave in un incontro può uccidere la reputazione: la sicurezza è il punto di rottura della categoria.",
-  "Monetizzazione debole del puro social: i pet owner pagano servizi e salute, non il feed.",
-  "Engagement a novelty: passato l'effetto novità, meteo e stagionalità svuotano i parchi.",
-];
-
-export const CRITIC_STRENGTHS = [
-  "Dolore reale e misurabile: 6+ ore di solitudine giornaliera nei cani urbani, con effetti documentati.",
-  "Moat difendibile: luoghi certificati + Welfare Engine + doppio rating — nessuno in Europa lo presidia.",
-  "GDPR by design come arma competitiva contro le app USA: la fiducia come feature.",
-  "Eventi e gamification trasformano l'incontro occasionale in abitudine ricorrente.",
-];
-
-export const CRITIC_VERDICT = {
-  score: 71,
-  label: "GO CON RISERVE",
-  summary:
-    "Mercato ampio, whitespace europeo reale e un moat di sicurezza credibile. Ma il brand è già occupato su Google Play e la liquidità iperlocale resta il rischio numero uno. Si procede solo alle tre condizioni qui sotto.",
-  conditions: [
-    "Brand: verificare il trademark su «PetMeet» e valutare varianti (BauMeet, QuaLaZampa, Fiuto) prima di pubblicare negli store.",
-    "Densità prima della scala: saturare un quartiere (Milano Isola) al 100% prima di aprire la seconda città.",
-    "Sicurezza come narrativa: Welfare Engine e luoghi certificati al centro di ogni lancio pubblico.",
-  ],
-};
-
-export const CRITIC_SOURCES = [
-  { label: "PetMeet Dating — Google Play", url: "https://play.google.com/store/apps/details?id=com.petmeet.app&hl=it" },
-  { label: "PetMeet · Pet Social Network — Google Play", url: "https://play.google.com/store/apps/details?id=com.app.petmeet&hl=it" },
-  { label: "Pawmates — lancio del founder", url: "https://www.facebook.com/groups/dogownersinlosangeles/posts/26856168983984057/" },
-  { label: "DogDate — annuncio prodotto", url: "https://www.instagram.com/reel/DR9lmLaiKTQ/" },
-  { label: "Interesse per le social pet app — analisi di mercato", url: "https://skywork.ai/skypage/en/North-American-Pet-Owners'-Interest-in-Social-Pet-Applications/1951114460346290176" },
-  { label: "Spec competitiva Pawmates / BarkHappy", url: "https://github.com/CodeStorm-Hub/petfolio/blob/main/PetFolio_Product_Specification_Report%E2%80%94A_Flutter%2BSupabase_Social-Commerce_Platform_for_Pet_Owners.md" },
-];
-
-export const CRITIC_LOG = [
-  "avvio agente critico v1.0…",
-  "▸ scansione app store e motori di ricerca…",
-  "▸ 7 competitor mappati · 1 collisione di brand rilevata",
-  "▸ segnali di mercato acquisiti (FEDIAF, analisi 2026)",
-  "▸ fattori di rischio e di forza ponderati",
-  "▸ calcolo del verdetto…",
-];
 
 /* ---------- anagrafiche per registrazione e gestione cani ---------- */
 export const CITIES = ["Milano", "Roma", "Torino", "Bologna", "Napoli", "Firenze", "Berlino", "Parigi", "Madrid", "Amsterdam"];

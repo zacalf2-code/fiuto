@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ME, MY_DOGS, REMATCH, levelFor, type Meeting, type Suggestion } from "./data";
+import { REMATCH, levelFor, type Dog, type Meeting, type Suggestion } from "./data";
 import {
   type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, ScoreRing, SlotPicker, Sticker,
   IcChat, IcChevR, IcClock, IcPin, IcRadar, IcSend, IcShieldSm, IcSpark, elapsedLabel, useTicker,
@@ -10,7 +10,7 @@ import { PawSolid } from "../components/icons";
 export function HomeScreen({ ctx }: { ctx: AppCtx }) {
   const { activeDog } = ctx;
   const today = ctx.meetings.find((m) => m.isToday && m.myDogId === activeDog.id);
-  const top = ctx.suggestions.filter((s) => s.forDog === activeDog.id && !s.requested).slice(0, 2);
+  const top = ctx.suggestionsFor(activeDog).filter((s) => !s.requested).slice(0, 2);
   const lvl = levelFor(ctx.zampe);
   useTicker(!!today?.checkedIn && !today.rated);
 
@@ -25,9 +25,9 @@ export function HomeScreen({ ctx }: { ctx: AppCtx }) {
         </span>
         <div className="absolute right-3 bottom-3 left-3 flex items-end justify-between gap-3">
           <div className="pop-in" key={`t-${activeDog.id}`}>
-            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-lime-400">{ME.city}</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-lime-400">{ctx.user.city}</p>
             <h2 className="font-display text-[1.75rem] leading-[1.05] font-extrabold text-milk">
-              Ciao Martina,<br />
+              Ciao {ctx.user.name.split(" ")[0]},<br />
               <span className="text-lime-400">{activeDog.name}</span> vuole giocare!
             </h2>
           </div>
@@ -39,7 +39,7 @@ export function HomeScreen({ ctx }: { ctx: AppCtx }) {
 
       {/* cambio cane */}
       <div className="-mt-2 flex gap-2 px-1">
-        {MY_DOGS.map((d) => {
+        {ctx.dogs.map((d: Dog) => {
           const active = d.id === activeDog.id;
           return (
             <button
@@ -215,7 +215,7 @@ export function MatchScreen({ ctx }: { ctx: AppCtx }) {
   const [slotFor, setSlotFor] = useState<Suggestion | null>(null);
   const [reReq, setReReq] = useState<string[]>([]);
   const [reTarget, setReTarget] = useState<string | null>(null);
-  const list = ctx.suggestions.filter((s) => s.forDog === ctx.activeDog.id);
+  const list = ctx.suggestionsFor(ctx.activeDog);
 
   return (
     <div className="space-y-4">

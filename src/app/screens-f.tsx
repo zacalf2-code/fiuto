@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { AGES, BREEDS, CITIES, SIZES, STYLES, TEMPERAMENTS, breedPhoto, hashPass, type Dog, type Tone, type User } from "./data";
-import { Chip, EnergyPaws, Modal } from "./ui";
+import { Chip, EnergyPaws, Modal, TabBar } from "./ui";
 import { IcCamera, IcEdit, IcLogOut, IcTrash, IcX } from "./ui";
 import { IconCheck, IconShield, PawSolid } from "../components/icons";
 
@@ -46,8 +46,10 @@ export function AuthScreen({ users, onAuth }: { users: User[]; onAuth: (u: User)
   const [gdpr, setGdpr] = useState(false);
   const [err, setErr] = useState("");
   const [shake, setShake] = useState(0);
+  const [hint, setHint] = useState(0);
 
   const fail = (msg: string) => { setErr(msg); setShake((s) => s + 1); };
+  const locked = () => setHint((h) => h + 1);
 
   const submit = () => {
     setErr("");
@@ -73,11 +75,12 @@ export function AuthScreen({ users, onAuth }: { users: User[]; onAuth: (u: User)
   const label = "font-mono text-[9.5px] uppercase tracking-[0.2em] text-ink-400";
 
   return (
-    <div className="paw-grid-light relative flex min-h-dvh items-center justify-center overflow-hidden bg-pine-950 px-4 py-10">
+    <div className="paw-grid-light relative flex min-h-dvh flex-col overflow-hidden bg-pine-950">
       <div aria-hidden className="pointer-events-none absolute -top-40 -left-40 h-[30rem] w-[30rem] rounded-full bg-lime-400/10 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -bottom-40 -right-32 h-[26rem] w-[26rem] rounded-full bg-sky-450/10 blur-3xl" />
-      <PawSolid aria-hidden className="anim-drift absolute top-[12%] left-[8%] h-10 w-10 text-lime-400/15" />
-      <PawSolid aria-hidden className="anim-drift absolute right-[10%] bottom-[16%] h-12 w-12 rotate-12 text-amber-450/15" />
+      <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-10">
+      <span aria-hidden className="anim-drift absolute top-[12%] left-[8%] text-lime-400/15"><PawSolid className="h-10 w-10" /></span>
+      <span aria-hidden className="anim-drift absolute right-[10%] bottom-[16%] text-amber-450/15"><PawSolid className="h-12 w-12" /></span>
 
       <div key={shake} className={`w-full max-w-sm ${shake ? "pop-in" : ""}`}>
         {/* brand */}
@@ -157,6 +160,22 @@ export function AuthScreen({ users, onAuth }: { users: User[]; onAuth: (u: User)
         <p className="mt-4 flex items-center justify-center gap-1.5 text-center font-mono text-[9.5px] uppercase tracking-[0.18em] text-sage-300/70">
           <IconShield className="h-3.5 w-3.5" /> demo 100% locale · nessun dato lascia questo dispositivo
         </p>
+      </div>
+      </div>
+
+      {/* barra di navigazione (bloccata finché non accedi) */}
+      <div className="relative z-10">
+        {hint > 0 && (
+          <div key={hint} className="pop-in mx-4 mb-2 flex items-center gap-2.5 rounded-md border-2 border-lime-400 bg-pine-800 px-3.5 py-2.5 shadow-hard-sm">
+            <PawSolid className="h-4.5 w-4.5 shrink-0 text-lime-400" />
+            <p className="text-[12px] font-semibold text-sage-200">
+              Accedi o registrati per aprire <strong className="text-lime-400">Cuccia, Match e tutto il branco</strong>.
+            </p>
+          </div>
+        )}
+        <div className="theme-dark">
+          <TabBar tab="home" setTab={locked} badge={0} onRadar={locked} />
+        </div>
       </div>
     </div>
   );

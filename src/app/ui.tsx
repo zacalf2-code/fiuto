@@ -439,8 +439,6 @@ export interface AppCtx {
   toggleConsent: (id: string) => void;
   consentLog: LogEntry[];
   unlocked: string[];
-  openCritic: () => void;
-  criticDone: boolean;
   resetData: () => void;
   deleteAccount: () => void;
 }

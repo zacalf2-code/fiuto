@@ -11,7 +11,6 @@ import { HomeScreen, MatchScreen, ChatDrawer } from "./app/screens-a";
 import { MeetScreen, ProfileScreen, ChecklistModal, RatingModal, ReportModal } from "./app/screens-b";
 import { CommunityHub, WhatsNewSheet } from "./app/screens-c";
 import { RadarScreen } from "./app/screens-d";
-import { CriticAgentScreen } from "./app/screens-e";
 import { AuthScreen, DogOnboarding } from "./app/screens-f";
 import { PawSolid, IconBone, IconHeartPaw } from "./components/icons";
 import { IcBell, TAB_META } from "./app/ui";
@@ -38,7 +37,7 @@ function hashStr(s: string): number {
 const sharesWord = (a: string, b: string) =>
   a.toLowerCase().split(/[^a-zàèéìòù]+/).some((w) => w.length > 3 && b.toLowerCase().includes(w));
 
-function suggestionsFor(dog: Dog): Suggestion[] {
+function suggestionsFor(dog: Dog, requestedIds: string[] = []): Suggestion[] {
   const pool = [...SUGGESTIONS, ...REMATCH];
   return pool
     .map((s) => {
@@ -52,7 +51,7 @@ function suggestionsFor(dog: Dog): Suggestion[] {
       if (sizeMatch === 2) reasons.push("Taglia affine");
       if (styleMatch) reasons.push("Stile di gioco simile");
       if (reasons.length < 3) reasons.push("Attivo nel tuo quartiere");
-      return { ...s, score, reasons: reasons.slice(0, 3) };
+      return { ...s, score, reasons: reasons.slice(0, 3), requested: requestedIds.includes(s.id) };
     })
     .sort((a, b) => b.score - a.score);
 }
@@ -130,6 +129,7 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
   const [zampe, setZampe] = usePersisted(K("zampe"), 340);
   const [missions, setMissions] = usePersisted<Mission[]>(K("missions"), MISSIONS);
   const [suggestions, setSuggestions] = useState<Suggestion[]>(SUGGESTIONS);
+  const [requestedIds, setRequestedIds] = usePersisted<string[]>(K("requested"), []);
   const [meetings, setMeetings] = usePersisted<Meeting[]>(K("meetings"), []);
   const [feed, setFeed] = usePersisted<Post[]>(K("feed"), POSTS);
   const [groups, setGroups] = usePersisted<Group[]>(K("groups"), GROUPS);
@@ -140,8 +140,6 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
   const [chatId, setChatId] = useState<string | null>(null);
   const [modal, setModal] = useState<{ checklist: string | null; rating: string | null; report: string | null }>({ checklist: null, rating: null, report: null });
   const [radarOpen, setRadarOpen] = useState(false);
-  const [criticOpen, setCriticOpen] = useState(false);
-  const [criticDone, setCriticDone] = usePersisted<boolean>(K("critic-done"), false);
   const replyIdx = useRef(0);
   const toastId = useRef(0);
 
@@ -305,7 +303,7 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
 
   /* ---------- matching → proposta → conferma simulata ---------- */
   const propose = (s: Suggestion, slot: string) => {
-    setSuggestions((prev) => prev.map((x) => (x.id === s.id ? { ...x, requested: true } : x)));
+    setRequestedIds((prev) => (prev.includes(s.id) ? prev : [...prev, s.id]));
     const [d, t] = slot.split(" · ");
     const id = `m-${Date.now()}`;
     const nm: Meeting = {
@@ -402,7 +400,7 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
     updateUser: (patch) => onUpdateUser(user.id, patch),
     logout: onLogout,
     dogs, addDog, updateDog, removeDog,
-    suggestionsFor,
+    suggestionsFor: (d: Dog) => suggestionsFor(d, requestedIds),
     activeDog, setDog: setActiveDogId,
     photo,
     photosLoading,
@@ -426,8 +424,6 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
     resetData,
     deleteAccount: onDeleteAccount,
     addPost, postComments, addComment,
-    openCritic: () => setCriticOpen(true),
-    criticDone,
     reschedule,
     openRadar: () => setRadarOpen(true),
   };
@@ -579,15 +575,6 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
             />
           )}
           {radarOpen && <RadarScreen ctx={ctx} onClose={() => setRadarOpen(false)} />}
-          {criticOpen && (
-            <CriticAgentScreen
-              onClose={() => setCriticOpen(false)}
-              onDone={() => {
-                setCriticDone(true);
-                toast("Verdetto registrato: 71/100 · GO CON RISERVE", "ok");
-              }}
-            />
-          )}
         </div>
       </div>
     </div>
