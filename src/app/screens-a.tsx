@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ME, MY_DOGS, levelFor, type Meeting, type Suggestion } from "./data";
 import {
-  type AppCtx, Avatar, Chip, EnergyPaws, Modal, ProgressBar, ScoreRing, Sticker,
+  type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, ScoreRing, Sticker,
   IcChat, IcChevR, IcClock, IcPin, IcSend, IcShieldSm, IcSpark, elapsedLabel, useTicker,
 } from "./ui";
 import { PawSolid } from "../components/icons";
@@ -18,7 +18,7 @@ export function HomeScreen({ ctx }: { ctx: AppCtx }) {
     <div className="space-y-5">
       {/* banner foto del cane attivo */}
       <div className="relative h-52 overflow-hidden rounded-md border-2 border-ink-900 shadow-hard">
-        <img key={activeDog.id} src={activeDog.photo} alt={activeDog.name} className="kenburns absolute inset-0 h-full w-full object-cover" />
+        <DogImg key={activeDog.id} src={ctx.photo(activeDog.id)} alt={activeDog.name} tone={activeDog.tone} className="absolute inset-0 h-full w-full" imgClass="kenburns" />
         <div className="absolute inset-0 bg-gradient-to-t from-pine-950/85 via-pine-950/25 to-transparent" />
         <span className="anim-drift absolute top-3 right-3 text-lime-350/90" style={{ "--rot": "14deg" } as React.CSSProperties}>
           <PawSolid className="h-7 w-7" />
@@ -26,7 +26,7 @@ export function HomeScreen({ ctx }: { ctx: AppCtx }) {
         <div className="absolute right-3 bottom-3 left-3 flex items-end justify-between gap-3">
           <div className="pop-in" key={`t-${activeDog.id}`}>
             <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-lime-400">{ME.city}</p>
-            <h2 className="font-display text-[1.75rem] leading-[1.05] font-extrabold text-paper-50">
+            <h2 className="font-display text-[1.75rem] leading-[1.05] font-extrabold text-milk">
               Ciao Martina,<br />
               <span className="text-lime-400">{activeDog.name}</span> vuole giocare!
             </h2>
@@ -49,9 +49,9 @@ export function HomeScreen({ ctx }: { ctx: AppCtx }) {
                 active ? "-translate-y-0.5 border-ink-900 bg-pine-800 shadow-hard-sm" : "border-ink-900/20 bg-card-50 hover:-translate-y-1 hover:border-ink-900/60"
               }`}
             >
-              <Avatar name={d.name} tone={d.tone} img={d.photo} size="sm" />
+              <Avatar name={d.name} tone={d.tone} img={ctx.photo(d.id)} size="sm" />
               <span className="min-w-0">
-                <span className={`block font-display text-[14.5px] leading-tight font-bold ${active ? "text-paper-50" : "text-ink-900"}`}>{d.name}</span>
+                <span className={`block font-display text-[14.5px] leading-tight font-bold ${active ? "text-milk" : "text-ink-900"}`}>{d.name}</span>
                 <span className={`block truncate text-[10px] ${active ? "text-sage-300" : "text-ink-400"}`}>{d.breed} · {d.temperament}</span>
               </span>
               {active && <span className="pulse-dot ml-auto h-2 w-2 shrink-0 rounded-full bg-lime-400" />}
@@ -71,16 +71,16 @@ export function HomeScreen({ ctx }: { ctx: AppCtx }) {
           </div>
           <div className="p-4">
             <div className="flex items-center gap-3">
-              <Sticker src={today.dog.photo} alt={today.dog.name} className="h-16 w-16" tilt={-5} />
+              <Sticker src={ctx.photo(today.dog.id)} alt={today.dog.name} tone={today.dog.tone} className="h-16 w-16" tilt={-5} />
               <div className="min-w-0">
-                <p className="font-display text-lg leading-tight font-extrabold text-paper-50">
+                <p className="font-display text-lg leading-tight font-extrabold text-milk">
                   {activeDog.name} <span className="text-lime-400">×</span> {today.dog.name}
                 </p>
                 <p className="text-[12px] text-sage-300">con {today.owner.name} · {today.owner.rating}★ ({today.owner.reviews})</p>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-paper-50">
+              <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-milk">
                 <IcPin className="h-4 w-4 text-lime-400" /> {today.place.name}
               </span>
               {today.place.tags.map((t) => <Chip key={t} tone="pine">{t}</Chip>)}
@@ -174,7 +174,7 @@ export function HomeScreen({ ctx }: { ctx: AppCtx }) {
                 <span className="block text-[12px] text-ink-600">{s.dog.breed} · {s.dog.age} · {s.distance}</span>
                 <span className="mt-1 block truncate text-[11.5px] text-ink-400">{s.reasons[0]}</span>
               </span>
-              <Avatar name={s.dog.name} tone={s.dog.tone} img={s.dog.photo} />
+              <Avatar name={s.dog.name} tone={s.dog.tone} img={ctx.photo(s.dog.id)} />
             </button>
           ))}
         </div>
@@ -185,7 +185,7 @@ export function HomeScreen({ ctx }: { ctx: AppCtx }) {
         <PawSolid className="anim-drift absolute -bottom-2 right-4 h-12 w-12 text-lime-400/20" />
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-sm bg-lime-400 text-pine-950"><PawSolid className="h-5 w-5" /></span>
         <p className="text-[12.5px] leading-snug text-sage-200">
-          Ogni incontro passa dalla <strong className="text-paper-50">checklist delle 5 libertà</strong>: il Welfare Engine blocca i match a rischio prima che accadano.
+          Ogni incontro passa dalla <strong className="text-lime-350">checklist delle 5 libertà</strong>: il Welfare Engine blocca i match a rischio prima che accadano.
         </p>
       </section>
     </div>
@@ -200,7 +200,7 @@ export function MatchScreen({ ctx }: { ctx: AppCtx }) {
   return (
     <div className="space-y-4">
       <div className="grad-sunset relative overflow-hidden rounded-md border-2 border-ink-900 p-4 shadow-hard-sm">
-        <PawSolid className="anim-drift absolute -top-2 right-2 h-12 w-12 text-paper-50/25" />
+        <PawSolid className="anim-drift absolute -top-2 right-2 h-12 w-12 text-milk/25" />
         <p className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-pine-950">
           <IcSpark className="h-4 w-4" /> Matching IA · v3 graph
         </p>
@@ -217,10 +217,10 @@ export function MatchScreen({ ctx }: { ctx: AppCtx }) {
         >
           {/* foto */}
           <div className="relative h-40 overflow-hidden border-b-2 border-ink-900">
-            <img src={s.dog.photo} alt={s.dog.name} className="photo-zoom h-full w-full object-cover" loading="lazy" />
+            <DogImg src={ctx.photo(s.dog.id)} alt={s.dog.name} tone={s.dog.tone} className="h-full w-full" imgClass="photo-zoom" />
             <div className="absolute inset-0 bg-gradient-to-t from-pine-950/80 via-transparent to-transparent" />
             <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
-              <p className="font-display text-xl leading-none font-extrabold text-paper-50">
+              <p className="font-display text-xl leading-none font-extrabold text-milk">
                 {s.dog.name}
                 <span className="ml-2 align-middle font-mono text-[10px] font-bold uppercase tracking-wider text-sage-200">{s.dog.breed} · {s.dog.age}</span>
               </p>
@@ -250,7 +250,7 @@ export function MatchScreen({ ctx }: { ctx: AppCtx }) {
               {s.reasons.map((r) => <Chip key={r} tone="moss">{r}</Chip>)}
             </div>
             {s.requested ? (
-              <div className="shimmer mt-3.5 flex items-center justify-center gap-2 rounded-sm border-2 border-amber-450/60 bg-amber-450/15 py-2.5 font-mono text-[11.5px] font-bold uppercase tracking-wider text-[#8a5a10]">
+              <div className="shimmer mt-3.5 flex items-center justify-center gap-2 rounded-sm border-2 border-amber-450/60 bg-amber-450/15 py-2.5 font-mono text-[11.5px] font-bold uppercase tracking-wider text-amber-700">
                 <span className="pulse-dot h-2 w-2 rounded-full bg-amber-450" /> Richiesta inviata · in attesa
               </div>
             ) : (
@@ -276,7 +276,7 @@ function SlotModal({ s, onClose, ctx }: { s: Suggestion | null; onClose: () => v
       {s && (
         <div className="space-y-3">
           <div className="flex items-center gap-3">
-            <Sticker src={s.dog.photo} alt={s.dog.name} className="h-14 w-14" tilt={4} />
+            <Sticker src={ctx.photo(s.dog.id)} alt={s.dog.name} tone={s.dog.tone} className="h-14 w-14" tilt={4} />
             <p className="text-[13px] leading-snug text-ink-600">
               Scegli uno slot: <strong className="text-ink-900">{s.owner.name}</strong> riceverà la proposta con tre alternative (FR-I01).
             </p>
@@ -319,7 +319,7 @@ export function ChatDrawer({ ctx }: { ctx: AppCtx }) {
       <button className="absolute inset-0 bg-pine-950/60" onClick={() => ctx.openChat(null)} aria-label="Chiudi chat" />
       <div className="drawer-up relative flex h-[72%] flex-col rounded-t-lg border-2 border-b-0 border-ink-900 bg-card-50">
         <div className="flex items-center gap-3 border-b-2 border-ink-900 bg-paper-100 px-4 py-3">
-          <Avatar name={m.dog.name} tone={m.dog.tone} img={m.dog.photo} size="sm" />
+          <Avatar name={m.dog.name} tone={m.dog.tone} img={ctx.photo(m.dog.id)} size="sm" />
           <div className="min-w-0 flex-1">
             <p className="font-display text-[15px] leading-tight font-extrabold text-ink-900">{m.owner.name}</p>
             <p className="text-[11px] text-ink-400">con {m.dog.name} · {m.dateLabel} {m.time}</p>
@@ -334,7 +334,7 @@ export function ChatDrawer({ ctx }: { ctx: AppCtx }) {
           )}
           {m.chat.map((msg) => (
             <div key={msg.id} className={`msg-in flex ${msg.from === "me" ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[80%] rounded-md border-2 border-ink-900 px-3 py-2 ${msg.from === "me" ? "rounded-br-none bg-pine-800 text-paper-50" : "rounded-bl-none bg-paper-100 text-ink-900"}`}>
+              <div className={`max-w-[80%] rounded-md border-2 border-ink-900 px-3 py-2 ${msg.from === "me" ? "rounded-br-none bg-pine-800 text-milk" : "rounded-bl-none bg-paper-100 text-ink-900"}`}>
                 <p className="text-[13px] leading-snug">{msg.text}</p>
                 <p className={`mt-1 text-right font-mono text-[9px] ${msg.from === "me" ? "text-sage-300" : "text-ink-400"}`}>{msg.time}</p>
               </div>

@@ -28,6 +28,7 @@
   --color-lime-500: #b3d63a;
 
   --color-amber-450: #e9a13b;
+  --color-amber-700: #8a5a10;
   --color-flame-500: #d95b33;
   --color-flame-600: #c04a26;
 
@@ -35,7 +36,33 @@
   --color-sky-450: #6fc0ea;
   --color-sky-600: #2e86b8;
   --color-rose-400: #f2929c;
+
+  /* bianco caldo fisso: testo su superfici scure, immutabile nei due temi */
+  --color-milk: #f7f8ee;
 }
+
+/* ---------- tema scuro (fondo nero): ridefinisce le variabili nel perimetro ---------- */
+.theme-dark {
+  color-scheme: dark;
+  --color-paper-50: #0e1210;
+  --color-paper-100: #161b17;
+  --color-paper-200: #1e241f;
+  --color-card-50: #131814;
+  --color-ink-900: #edf3e7;
+  --color-ink-600: #a9b6a6;
+  --color-ink-400: #7b897c;
+  --color-amber-700: #f0bd72;
+  --color-pine-950: #050807;
+  --color-pine-900: #0c1511;
+  --color-pine-800: #1a2b22;
+  --color-pine-700: #25392d;
+  transition: background-color 0.4s ease;
+}
+.theme-dark .dot-grid { background-image: radial-gradient(rgba(237, 243, 231, 0.08) 1px, transparent 1px); }
+.theme-dark .shadow-hard { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(200, 233, 76, 0.14); }
+.theme-dark .shadow-hard-sm { box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(200, 233, 76, 0.12); }
+.theme-dark .hover-lift:hover { box-shadow: 0 16px 34px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(200, 233, 76, 0.3); }
+.theme-dark .noise-overlay { opacity: 0.04; }
 
 /* ---------- gradienti di superficie ---------- */
 .grad-forest { background-image: linear-gradient(135deg, var(--color-pine-900), var(--color-moss-600)); }

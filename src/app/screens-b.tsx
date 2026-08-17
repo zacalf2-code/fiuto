@@ -4,7 +4,7 @@ import {
   levelFor, type Meeting,
 } from "./data";
 import {
-  type AppCtx, Avatar, Chip, EnergyPaws, Modal, ProgressBar, Stars, Sticker, Toggle,
+  type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, Stars, Sticker, Toggle,
   IcCal, IcChat, IcChevR, IcFlagSm, IcLock, IcPin, IcPlus, IcShieldSm,
 } from "./ui";
 import { PawSolid, IconCheck } from "../components/icons";
@@ -63,7 +63,7 @@ function MeetingCard({ m, ctx }: { m: Meeting; ctx: AppCtx }) {
       </div>
       <div className="p-4">
         <div className="flex items-center gap-3">
-          <Sticker src={m.dog.photo} alt={m.dog.name} className="h-13 w-13" tilt={-4} />
+          <Sticker src={ctx.photo(m.dog.id)} alt={m.dog.name} tone={m.dog.tone} className="h-13 w-13" tilt={-4} />
           <div className="min-w-0 flex-1">
             <p className="font-display text-[16px] leading-tight font-extrabold text-ink-900">
               {m.dog.name} <span className="text-ink-400">×</span> {MY_DOGS.find((d) => d.id === m.myDogId)?.name ?? "il tuo cane"}
@@ -91,7 +91,7 @@ function MeetingCard({ m, ctx }: { m: Meeting; ctx: AppCtx }) {
 
         <div className="mt-3.5 space-y-2">
           {m.status === "pending" && (
-            <p className="rounded-sm border-2 border-dashed border-amber-450/60 bg-amber-450/10 px-3 py-2 text-[12px] font-semibold text-[#8a5a10]">
+            <p className="rounded-sm border-2 border-dashed border-amber-450/60 bg-amber-450/10 px-3 py-2 text-[12px] font-semibold text-amber-700">
               In attesa di risposta da {m.owner.name} · decadenza automatica dopo 48 h
             </p>
           )}
@@ -165,7 +165,7 @@ export function CommunityScreen({ ctx }: { ctx: AppCtx }) {
               <PawSolid className="h-4 w-4" />
             </span>
             <span>
-              <span className={`block font-display text-[13.5px] leading-tight font-bold ${g.joined ? "text-paper-50" : "text-ink-900"}`}>{g.name}</span>
+              <span className={`block font-display text-[13.5px] leading-tight font-bold ${g.joined ? "text-milk" : "text-ink-900"}`}>{g.name}</span>
               <span className={`block font-mono text-[10px] uppercase tracking-wider ${g.joined ? "text-lime-400" : "text-ink-400"}`}>
                 {g.members} membri · {g.joined ? "iscritta" : "unisciti"}
               </span>
@@ -186,9 +186,9 @@ export function CommunityScreen({ ctx }: { ctx: AppCtx }) {
               </div>
               {p.group && <Chip tone="sky">{p.group}</Chip>}
             </div>
-            {p.photo && (
+            {p.photoDog && (
               <div className="relative mx-4 mb-1 h-44 overflow-hidden rounded-sm border-2 border-ink-900">
-                <img src={p.photo} alt={p.dog} className="photo-zoom h-full w-full object-cover" loading="lazy" />
+                <DogImg src={ctx.photo(p.photoDog)} alt={p.dog} tone={p.tone} className="h-full w-full" imgClass="photo-zoom" />
                 {p.place && (
                   <span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-sm border-2 border-pine-950 bg-lime-400 px-2 py-0.5 font-mono text-[10px] font-bold text-pine-950 shadow-hard-sm">
                     <IcPin className="h-3 w-3" /> {p.place}
@@ -264,7 +264,7 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
         <div className="flex items-center gap-3.5 p-4">
           <span className="grid h-14 w-14 place-items-center rounded-sm bg-lime-400 font-display text-xl font-extrabold text-pine-950">MR</span>
           <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-2 font-display text-lg leading-tight font-extrabold text-paper-50">
+            <p className="flex items-center gap-2 font-display text-lg leading-tight font-extrabold text-milk">
               {ME.name} <IcShieldSm className="h-4.5 w-4.5 text-lime-400" />
             </p>
             <p className="text-[12px] text-sage-300">{ME.city} · 2 cani</p>
@@ -304,7 +304,7 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
                   {complete && !m.claimed && (
                     <button
                       onClick={() => ctx.claimMission(m.id)}
-                      className="pop-in rounded-sm border-2 border-ink-900 bg-flame-500 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-paper-50 shadow-hard-sm transition-transform hover:-translate-y-0.5"
+                      className="pop-in rounded-sm border-2 border-ink-900 bg-flame-500 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-milk shadow-hard-sm transition-transform hover:-translate-y-0.5"
                     >
                       Riscuoti
                     </button>
@@ -346,7 +346,7 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
             return (
               <div key={d.id} className="overflow-hidden rounded-md border-2 border-ink-900 bg-card-50 shadow-hard-sm">
                 <button onClick={() => setHealthOpen(open ? null : d.id)} className="flex w-full items-center gap-3 p-3.5 text-left">
-                  <Sticker src={d.photo} alt={d.name} className="h-14 w-14" tilt={d.id === "fido" ? -4 : 4} />
+                  <Sticker src={ctx.photo(d.id)} alt={d.name} tone={d.tone} className="h-14 w-14" tilt={d.id === "fido" ? -4 : 4} />
                   <div className="min-w-0 flex-1">
                     <p className="font-display text-[15.5px] leading-tight font-bold text-ink-900">{d.name}</p>
                     <p className="text-[11.5px] text-ink-400">{d.breed} · {d.age} · {d.sex} · {d.size}</p>
@@ -407,8 +407,8 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
 }
 
 const TONES_LOCAL: Record<string, string> = {
-  lime: "bg-lime-400 text-pine-950", amber: "bg-amber-450 text-ink-900", flame: "bg-flame-500 text-paper-50",
-  moss: "bg-moss-500 text-paper-50", pine: "bg-pine-800 text-lime-400", sage: "bg-sage-200 text-pine-900",
+  lime: "bg-lime-400 text-pine-950", amber: "bg-amber-450 text-ink-900", flame: "bg-flame-500 text-milk",
+  moss: "bg-moss-500 text-milk", pine: "bg-pine-800 text-lime-400", sage: "bg-sage-200 text-pine-900",
   sky: "bg-sky-450 text-pine-950",
 };
 
@@ -557,7 +557,7 @@ export function ReportModal({ meetingId, ctx, onClose }: { meetingId: string | n
         disabled={!cat}
         onClick={() => { ctx.submitReport(cat!); onClose(); }}
         className={`mt-3.5 w-full rounded-sm border-2 py-3 font-mono text-[12px] font-bold uppercase tracking-wider transition-all ${
-          cat ? "border-ink-900 bg-flame-500 text-paper-50 shadow-hard-sm hover:-translate-y-0.5" : "cursor-not-allowed border-ink-900/20 bg-paper-100 text-ink-400"
+          cat ? "border-ink-900 bg-flame-500 text-milk shadow-hard-sm hover:-translate-y-0.5" : "cursor-not-allowed border-ink-900/20 bg-paper-100 text-ink-400"
         }`}
       >
         Invia segnalazione

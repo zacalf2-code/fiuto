@@ -56,32 +56,63 @@ export const IcShieldSm = ({ className }: P) => (
 );
 export const IcPin = IconMap;
 export const IcTrophySm = IconTrophy;
+export const IcSun = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" /></svg>
+);
+export const IcMoon = ({ className }: P) => (
+  <svg {...base(className)}><path d="M20 13.6A8.2 8.2 0 0 1 10.4 4a8.2 8.2 0 1 0 9.6 9.6z" /></svg>
+);
 
 /* ---------- primitivi ---------- */
+
+/* immagine robusta: foto reale + fallback a tinta se assente/offline */
+export function DogImg({ src, alt, tone = "pine", className = "", imgClass = "" }: {
+  src?: string; alt: string; tone?: Tone; className?: string; imgClass?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { setFailed(false); setLoaded(false); }, [src]);
+  return (
+    <div className={`relative overflow-hidden ${className}`}>
+      <div className={`absolute inset-0 grid place-items-center ${TONES[tone]}`}>
+        <PawSolid className="h-1/2 w-1/2 opacity-30" />
+      </div>
+      {src && !failed && (
+        <img
+          src={src} alt={alt} loading="lazy"
+          onLoad={() => setLoaded(true)} onError={() => setFailed(true)}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${loaded ? "opacity-100" : "opacity-0"} ${imgClass}`}
+        />
+      )}
+    </div>
+  );
+}
+
 export function Avatar({ name, tone, img, size = "md", ring }: { name: string; tone: Tone; img?: string; size?: "sm" | "md" | "lg"; ring?: boolean }) {
   const s = size === "sm" ? "h-9 w-9 text-sm" : size === "lg" ? "h-14 w-14 text-xl" : "h-11 w-11 text-base";
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [img]);
   return (
     <span className={`relative grid shrink-0 place-items-center overflow-hidden rounded-sm border-2 border-ink-900 ${s} ${TONES[tone]} ${ring ? "ring-2 ring-lime-400 ring-offset-2 ring-offset-pine-800" : ""} font-display font-extrabold`}>
-      {img ? (
-        <img src={img} alt={name} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
-      ) : (
-        <>
-          {name[0]}
-          <PawSolid className="absolute bottom-0.5 right-0.5 h-3 w-3 opacity-40" />
-        </>
+      <span className="grid h-full w-full place-items-center">{name[0]}</span>
+      <PawSolid className="absolute right-0.5 bottom-0.5 h-3 w-3 opacity-40" />
+      {img && !failed && (
+        <img src={img} alt={name} loading="lazy" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
       )}
     </span>
   );
 }
 
 /* foto in stile adesivo */
-export function Sticker({ src, alt, className = "", tilt = -3, delay = 0 }: { src: string; alt: string; className?: string; tilt?: number; delay?: number }) {
+export function Sticker({ src, alt, tone = "lime", className = "", tilt = -3, delay = 0 }: {
+  src?: string; alt: string; tone?: Tone; className?: string; tilt?: number; delay?: number;
+}) {
   return (
     <div
       className={`sticker sticker-in relative shrink-0 overflow-hidden rounded-md border-[3px] border-card-50 bg-card-50 shadow-hard-sm ${className}`}
       style={{ "--tilt": `${tilt}deg`, "--rd": `${delay}ms` } as React.CSSProperties}
     >
-      <img src={src} alt={alt} className="photo-zoom h-full w-full object-cover" loading="lazy" />
+      <DogImg src={src} alt={alt} tone={tone} className="h-full w-full" imgClass="photo-zoom" />
     </div>
   );
 }
@@ -90,7 +121,7 @@ export function Chip({ children, tone = "paper" }: { children: React.ReactNode; 
   const map = {
     paper: "bg-paper-100 text-ink-600 border-ink-900/15",
     lime: "bg-lime-400/25 text-pine-800 border-lime-500/50",
-    amber: "bg-amber-450/20 text-[#8a5a10] border-amber-450/50",
+    amber: "bg-amber-450/20 text-amber-700 border-amber-450/50",
     flame: "bg-flame-500/15 text-flame-600 border-flame-500/40",
     moss: "bg-moss-500/15 text-moss-600 border-moss-500/40",
     pine: "bg-pine-800 text-lime-400 border-pine-800",
@@ -200,7 +231,7 @@ export function Toasts({ items, dismiss }: { items: ToastItem[]; dismiss: (id: n
         <button
           key={t.id} onClick={() => dismiss(t.id)}
           className={`toast-in pointer-events-auto flex items-center gap-2.5 rounded-sm border-2 border-ink-900 px-3.5 py-2.5 text-left shadow-hard-sm ${
-            t.kind === "zampe" ? "bg-lime-400 text-pine-950" : t.kind === "warn" ? "bg-flame-500 text-paper-50" : "bg-pine-800 text-paper-50"
+            t.kind === "zampe" ? "bg-lime-400 text-pine-950" : t.kind === "warn" ? "bg-flame-500 text-milk" : "bg-pine-800 text-milk"
           }`}
         >
           {t.kind === "zampe" ? <PawSolid className="h-4.5 w-4.5 shrink-0" /> : t.kind === "warn" ? <IcFlagSm className="h-4 w-4 shrink-0" /> : <IconCheck className="h-4 w-4 shrink-0 text-lime-400" />}
@@ -214,10 +245,10 @@ export function Toasts({ items, dismiss }: { items: ToastItem[]; dismiss: (id: n
 /* ---------- tab bar ---------- */
 export const TAB_META: Record<Tab, { label: string; pill: string; text: string; under: string }> = {
   home: { label: "Cuccia", pill: "bg-lime-400 text-pine-950", text: "text-pine-800", under: "bg-lime-500" },
-  match: { label: "Match", pill: "bg-flame-500 text-paper-50", text: "text-flame-600", under: "bg-flame-500" },
-  incontri: { label: "Incontri", pill: "bg-amber-450 text-ink-900", text: "text-[#8a5a10]", under: "bg-amber-450" },
+  match: { label: "Match", pill: "bg-flame-500 text-milk", text: "text-flame-600", under: "bg-flame-500" },
+  incontri: { label: "Incontri", pill: "bg-amber-450 text-ink-900", text: "text-amber-700", under: "bg-amber-450" },
   community: { label: "Branco", pill: "bg-sky-450 text-pine-950", text: "text-sky-600", under: "bg-sky-450" },
-  profilo: { label: "Profilo", pill: "bg-moss-500 text-paper-50", text: "text-moss-600", under: "bg-moss-500" },
+  profilo: { label: "Profilo", pill: "bg-moss-500 text-milk", text: "text-moss-600", under: "bg-moss-500" },
 };
 
 const TABS: { id: Tab; icon: React.ComponentType<P> }[] = [
@@ -245,7 +276,7 @@ export function TabBar({ tab, setTab, badge }: { tab: Tab; setTab: (t: Tab) => v
               >
                 <Ico className={`h-[19px] w-[19px] ${active ? "anim-wiggle" : ""}`} />
                 {t.id === "incontri" && badge > 0 && (
-                  <span className={`badge-bounce absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center rounded-full border border-ink-900 px-1 font-mono text-[9px] font-bold ${active ? "bg-pine-950 text-lime-400" : "bg-flame-500 text-paper-50"}`}>
+                  <span className={`badge-bounce absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center rounded-full border border-ink-900 px-1 font-mono text-[9px] font-bold ${active ? "bg-pine-950 text-lime-400" : "bg-flame-500 text-milk"}`}>
                     {badge}
                   </span>
                 )}
@@ -292,6 +323,8 @@ export interface AppCtx {
   goto: (t: Tab) => void;
   activeDog: Dog;
   setDog: (id: string) => void;
+  photo: (dogId: string) => string | undefined;
+  photosLoading: boolean;
   zampe: number;
   missions: Mission[];
   bumpMission: (id: string) => void;

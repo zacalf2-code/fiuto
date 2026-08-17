@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CERTIFIED_PLACE, CHAT_REPLIES, GROUPS, INITIAL_MEETINGS, ME, MISSIONS, MY_DOGS, NOTIF_SEED, POSTS,
-  SUGGESTIONS, type Group, type Meeting, type Mission, type Notif, type Post, type Suggestion, type Tab,
+  SUGGESTIONS, type Dog, type Group, type Meeting, type Mission, type Notif, type Post, type Suggestion, type Tab,
 } from "./app/data";
 import type { AppCtx, ToastItem } from "./app/ui";
-import { TabBar, Toasts, fireConfetti } from "./app/ui";
+import { IcMoon, IcSun, TabBar, Toasts, fireConfetti } from "./app/ui";
 import { HomeScreen, MatchScreen, ChatDrawer } from "./app/screens-a";
 import { MeetScreen, CommunityScreen, ProfileScreen, ChecklistModal, RatingModal, ReportModal } from "./app/screens-b";
 import { PawSolid, IconBone, IconHeartPaw } from "./components/icons";
@@ -17,6 +17,53 @@ const TITLES: Record<Tab, { t: string; s: string }> = {
   community: { t: "Il Branco", s: "Community, gruppi ed eventi" },
   profilo: { t: "Profilo", s: "Martina · 2 cani · GDPR-ready" },
 };
+
+/* ---------- ritratti reali per razza (dog.ceo, CORS aperto) ---------- */
+function useDogPhotos() {
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    const all: Dog[] = [...MY_DOGS, ...SUGGESTIONS.map((s) => s.dog), ...INITIAL_MEETINGS.map((m) => m.dog)];
+    const byBreed = new Map<string, string[]>();
+    for (const d of all) {
+      const list = byBreed.get(d.breedKey) ?? [];
+      if (!list.includes(d.id)) list.push(d.id);
+      byBreed.set(d.breedKey, list);
+    }
+    const CACHE_KEY = "pawconnect-photos-v1";
+    let cache: Record<string, string> = {};
+    try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "{}"); } catch { cache = {}; }
+    const next: Record<string, string> = {};
+    const missing = new Map<string, string[]>();
+    for (const [breedKey, ids] of byBreed) {
+      const hit = cache[breedKey];
+      if (hit) ids.forEach((id) => (next[id] = hit));
+      else missing.set(breedKey, ids);
+    }
+    setPhotos(next);
+    if (missing.size === 0) { setLoading(false); return; }
+    let alive = true;
+    Promise.all(
+      [...missing.entries()].map(async ([breedKey, ids]) => {
+        try {
+          const res = await fetch(`https://dog.ceo/api/breed/${breedKey}/images/random/1`);
+          const json = (await res.json()) as { status: string; message: string };
+          if (json.status === "success" && json.message) {
+            cache[breedKey] = json.message;
+            ids.forEach((id) => (next[id] = json.message));
+          }
+        } catch { /* offline: resta il fallback a tinta */ }
+      })
+    ).finally(() => {
+      if (!alive) return;
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch { /* quota */ }
+      setPhotos({ ...next });
+      setLoading(false);
+    });
+    return () => { alive = false; };
+  }, []);
+  return { photos, loading };
+}
 
 const FLOATS: { t: string; l: string; s: string; r: string; d: string; c: string; k: "paw" | "bone" | "heart" }[] = [
   { t: "12%", l: "6%", s: "w-12", r: "-20deg", d: "0s", c: "text-lime-400/25", k: "paw" },
@@ -46,6 +93,17 @@ export default function App() {
   const [modal, setModal] = useState<{ checklist: string | null; rating: string | null; report: string | null }>({ checklist: null, rating: null, report: null });
   const replyIdx = useRef(0);
   const toastId = useRef(0);
+
+  /* tema chiaro/scuro (fondo bianco / fondo nero) */
+  const [dark, setDark] = useState(() => {
+    try { return localStorage.getItem("paw-theme") === "dark"; } catch { return false; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("paw-theme", dark ? "dark" : "light"); } catch { /* no storage */ }
+  }, [dark]);
+
+  /* foto reali dei cani */
+  const { photos, loading: photosLoading } = useDogPhotos();
 
   const activeDog = MY_DOGS.find((d) => d.id === activeDogId)!;
 
@@ -160,6 +218,8 @@ export default function App() {
   const ctx: AppCtx = {
     tab, goto: (t) => { setTab(t); setNotifsOpen(false); },
     activeDog, setDog: setActiveDogId,
+    photo: (dogId: string) => photos[dogId],
+    photosLoading,
     zampe, missions, bumpMission, claimMission,
     suggestions, propose, meetings,
     openChecklist: (id) => setModal({ checklist: id, rating: null, report: null }),
@@ -210,7 +270,7 @@ export default function App() {
 
       {/* cornice telefono */}
       <div className="relative z-10 flex min-h-dvh items-center justify-center lg:py-6">
-        <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-paper-50 shadow-[0_0_0_1px_rgba(200,233,76,0.15)] lg:h-[min(880px,94dvh)] lg:w-[420px] lg:rounded-[2.4rem] lg:border-[6px] lg:border-pine-900 lg:shadow-[16px_16px_0_0_rgba(0,0,0,0.45)]">
+        <div className={`relative flex h-dvh w-full flex-col overflow-hidden bg-paper-50 shadow-[0_0_0_1px_rgba(200,233,76,0.15)] lg:h-[min(880px,94dvh)] lg:w-[420px] lg:rounded-[2.4rem] lg:border-[6px] lg:border-pine-900 lg:shadow-[16px_16px_0_0_rgba(0,0,0,0.45)] ${dark ? "theme-dark" : ""}`}>
 
           {/* status bar */}
           <div className="flex items-center justify-between border-b border-ink-900/10 bg-card-50 px-5 pt-2.5 pb-1.5">
@@ -241,6 +301,14 @@ export default function App() {
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
+                <button
+                  onClick={() => setDark((v) => !v)}
+                  className="grid h-9 w-9 place-items-center rounded-sm border-2 border-ink-900/25 bg-card-50 text-ink-900 transition-colors hover:border-ink-900 hover:bg-lime-400/40"
+                  aria-label={dark ? "Passa al fondo bianco" : "Passa al fondo nero"}
+                  title={dark ? "Fondo bianco" : "Fondo nero"}
+                >
+                  <span key={String(dark)} className="pop-in">{dark ? <IcSun className="h-4.5 w-4.5" /> : <IcMoon className="h-4.5 w-4.5" />}</span>
+                </button>
                 <span key={zampe} className="pop-in flex items-center gap-1.5 rounded-sm border-2 border-ink-900 bg-lime-400 px-2.5 py-1.5 shadow-hard-sm">
                   <PawSolid className="h-3.5 w-3.5 text-pine-950" />
                   <span className="font-mono text-[12px] font-bold text-pine-950">{zampe}</span>
