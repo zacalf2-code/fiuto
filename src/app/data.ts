@@ -17,8 +17,13 @@ export interface Vaccine { name: string; date: string }
 export interface Dog {
   id: string; name: string; breed: string; age: string; sex: string; size: string;
   energy: number; style: string; temperament: string; tone: Tone;
-  breedKey: string; /* chiave dog.ceo per il ritratto reale */
+  breedKey: string;
   healthVerified: boolean; microchip: string; vaccines: Vaccine[]; notes: string;
+  photo?: string; desc?: string;
+}
+export interface User {
+  id: string; name: string; email: string; pass: string; city: string;
+  bio: string; photo?: string; createdAt: string; verified: boolean;
 }
 export interface OwnerLite { name: string; rating: number; reviews: number; verified: boolean; tag: string }
 export interface Suggestion {
@@ -425,6 +430,41 @@ export const CRITIC_LOG = [
   "▸ fattori di rischio e di forza ponderati",
   "▸ calcolo del verdetto…",
 ];
+
+/* ---------- anagrafiche per registrazione e gestione cani ---------- */
+export const CITIES = ["Milano", "Roma", "Torino", "Bologna", "Napoli", "Firenze", "Berlino", "Parigi", "Madrid", "Amsterdam"];
+export const AGES = ["Cucciolo (< 1 anno)", "1 anno", "2 anni", "3 anni", "4 anni", "5 anni", "6 anni", "7 anni", "8 anni", "Senior (9+)"];
+export const SIZES = ["Piccola", "Media", "Grande"];
+export const TEMPERAMENTS = ["Socievole", "Timido", "Selettivo", "Tranquillo", "Reattivo"];
+export const STYLES = ["Rincorsa", "Riporto", "Lotta", "Fiuto", "Passeggiate lente"];
+
+export const BREEDS: { label: string; key: string; photo: string }[] = [
+  { label: "Meticcio", key: "meticcio", photo: "photo-1544568100-847a948585b9" },
+  { label: "Golden Retriever", key: "golden", photo: "photo-1552053831-71594a27632d" },
+  { label: "Labrador", key: "labrador", photo: "photo-1537151625747-768eb6cf92b2" },
+  { label: "Boxer", key: "boxer", photo: "photo-1568315056770-f4a63027dcd3" },
+  { label: "Beagle", key: "beagle", photo: "photo-1505628346881-b72b27e84530" },
+  { label: "Border Collie", key: "bordercollie", photo: "photo-1503256207526-0d5d80fa2f47" },
+  { label: "Levriero", key: "greyhound", photo: "photo-1477884213360-7e9d7dcc1e48" },
+  { label: "Carlino", key: "pug", photo: "photo-1512723185835-0700e5069a9a" },
+  { label: "Setter Inglese", key: "setter", photo: "photo-1548199973-03cce0bbc87b" },
+  { label: "Pastore Australiano", key: "aussie", photo: "photo-1558788353-f76d92427f16" },
+];
+export const breedPhoto = (key: string) =>
+  `https://images.unsplash.com/${BREEDS.find((b) => b.key === key)?.photo ?? BREEDS[0].photo}?auto=format&fit=crop&w=640&q=80`;
+
+/* hash demo per le password (locale, nessun dato lascia il dispositivo) */
+export function hashPass(s: string): string {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
 
 /* ---------- ritratti reali per ogni cane (CDN stabili, produzione) ---------- */
 const U = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=640&q=80`;

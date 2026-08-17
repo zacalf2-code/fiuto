@@ -65,6 +65,18 @@ export const IcMoon = ({ className }: P) => (
 export const IcSearch = ({ className }: P) => (
   <svg {...base(className)}><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
 );
+export const IcEdit = ({ className }: P) => (
+  <svg {...base(className)}><path d="m14.5 5 4.5 4.5L8.5 20H4v-4.5L14.5 5z" /><path d="m12.5 7 4.5 4.5" /></svg>
+);
+export const IcLogOut = ({ className }: P) => (
+  <svg {...base(className)}><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H9M15 8l4 4-4 4M19 12H9" /></svg>
+);
+export const IcCamera = ({ className }: P) => (
+  <svg {...base(className)}><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2L9 4.5h6L16.5 7h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-9z" /><circle cx="12" cy="13" r="3.4" /></svg>
+);
+export const IcTrash = ({ className }: P) => (
+  <svg {...base(className)}><path d="M5 7h14M9.5 7V5h5v2M7 7l1 13h8l1-13M10.5 11v6M13.5 11v6" /></svg>
+);
 export const IcRadar = ({ className }: P) => (
   <svg {...base(className)}>
     <path d="M12 12 19 5.5" />
@@ -367,11 +379,19 @@ export function elapsedLabel(from: number) {
 
 /* ---------- contesto app ---------- */
 import { DAY_OPTS, TIME_OPTS } from "./data";
-import type { AppEvent, ConsentItem, Dog, Group, LogEntry, Meeting, Mission, Notif, Partner, Post, Suggestion } from "./data";
+import type { AppEvent, ConsentItem, Dog, Group, LogEntry, Meeting, Mission, Notif, Partner, Post, Suggestion, User } from "./data";
 
 export interface AppCtx {
   tab: Tab;
   goto: (t: Tab) => void;
+  user: User;
+  updateUser: (patch: Partial<User>) => void;
+  logout: () => void;
+  dogs: Dog[];
+  addDog: (d: Dog) => void;
+  updateDog: (d: Dog) => void;
+  removeDog: (id: string) => void;
+  suggestionsFor: (d: Dog) => Suggestion[];
   activeDog: Dog;
   setDog: (id: string) => void;
   photo: (dogId: string) => string | undefined;
@@ -421,5 +441,6 @@ export interface AppCtx {
   unlocked: string[];
   openCritic: () => void;
   criticDone: boolean;
-  resetAll: () => void;
+  resetData: () => void;
+  deleteAccount: () => void;
 }

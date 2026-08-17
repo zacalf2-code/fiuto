@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  CERTIFIED_PLACE, CHAT_REPLIES, CONSENTS, CONSENT_LOG_SEED, DOG_PHOTOS, EVENTS, GROUPS, INITIAL_MEETINGS, ME, MISSIONS,
-  MY_DOGS, NOTIF_SEED, POSTS, REMATCH, SUGGESTIONS,
+  CERTIFIED_PLACE, CHAT_REPLIES, CONSENTS, CONSENT_LOG_SEED, DOG_PHOTOS, EVENTS, GROUPS, MISSIONS,
+  NOTIF_SEED, POSTS, REMATCH, SUGGESTIONS, breedPhoto,
   type AppEvent, type ConsentItem, type Dog, type Group, type LogEntry, type Meeting, type Mission,
-  type Notif, type Partner, type Post, type Suggestion, type Tab,
+  type Notif, type Partner, type Post, type Suggestion, type Tab, type User,
 } from "./app/data";
 import type { AppCtx, ToastItem } from "./app/ui";
 import { IcMoon, IcSun, TabBar, Toasts, fireConfetti } from "./app/ui";
@@ -12,6 +12,7 @@ import { MeetScreen, ProfileScreen, ChecklistModal, RatingModal, ReportModal } f
 import { CommunityHub, WhatsNewSheet } from "./app/screens-c";
 import { RadarScreen } from "./app/screens-d";
 import { CriticAgentScreen } from "./app/screens-e";
+import { AuthScreen, DogOnboarding } from "./app/screens-f";
 import { PawSolid, IconBone, IconHeartPaw } from "./components/icons";
 import { IcBell, TAB_META } from "./app/ui";
 
@@ -26,6 +27,34 @@ const TITLES: Record<Tab, { t: string; s: string }> = {
 /* ---------- ritratti reali (mappa statica, CDN stabili — nessuna dipendenza API) ---------- */
 function useDogPhotos() {
   return { photos: DOG_PHOTOS, loading: false };
+}
+
+/* ---------- matching dinamico: suggerimenti calcolati sul cane attivo ---------- */
+function hashStr(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return Math.abs(h);
+}
+const sharesWord = (a: string, b: string) =>
+  a.toLowerCase().split(/[^a-zàèéìòù]+/).some((w) => w.length > 3 && b.toLowerCase().includes(w));
+
+function suggestionsFor(dog: Dog): Suggestion[] {
+  const pool = [...SUGGESTIONS, ...REMATCH];
+  return pool
+    .map((s) => {
+      const h = hashStr(dog.id + "·" + s.dog.id);
+      const energyMatch = 3 - Math.min(3, Math.abs(dog.energy - s.dog.energy));
+      const sizeMatch = dog.size === s.dog.size ? 2 : 1;
+      const styleMatch = sharesWord(dog.style, s.dog.style) ? 2 : 0;
+      const score = Math.min(97, 58 + energyMatch * 7 + sizeMatch * 4 + styleMatch * 3 + (h % 7));
+      const reasons: string[] = [];
+      if (energyMatch >= 2) reasons.push(`Energia compatibile (${dog.energy}/5)`);
+      if (sizeMatch === 2) reasons.push("Taglia affine");
+      if (styleMatch) reasons.push("Stile di gioco simile");
+      if (reasons.length < 3) reasons.push("Attivo nel tuo quartiere");
+      return { ...s, score, reasons: reasons.slice(0, 3) };
+    })
+    .sort((a, b) => b.score - a.score);
 }
 
 /* ---------- persistenza reale (localStorage) ---------- */
@@ -55,15 +84,56 @@ const FLOATS: { t: string; l: string; s: string; r: string; d: string; c: string
 ];
 
 export default function App() {
+  const [users, setUsers] = usePersisted<User[]>("paw-users", []);
+  const [sessionId, setSessionId] = usePersisted<string | null>("paw-session", null);
+  const user = users.find((u) => u.id === sessionId) ?? null;
+
+  if (!user) {
+    return (
+      <AuthScreen
+        users={users}
+        onAuth={(u) => {
+          if (!users.some((x) => x.id === u.id)) setUsers((prev) => [...prev, u]);
+          setSessionId(u.id);
+        }}
+      />
+    );
+  }
+
+  return (
+    <Shell
+      key={user.id}
+      user={user}
+      onLogout={() => setSessionId(null)}
+      onUpdateUser={(id, patch) => setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)))}
+      onDeleteAccount={() => {
+        try {
+          Object.keys(localStorage).filter((k) => k.startsWith(`paw-${user.id}-`)).forEach((k) => localStorage.removeItem(k));
+        } catch { /* nessun storage */ }
+        setUsers((prev) => prev.filter((x) => x.id !== user.id));
+        setSessionId(null);
+      }}
+    />
+  );
+}
+
+function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
+  user: User;
+  onLogout: () => void;
+  onDeleteAccount: () => void;
+  onUpdateUser: (id: string, patch: Partial<User>) => void;
+}) {
+  const K = (s: string) => `paw-${user.id}-${s}`;
   const [tab, setTab] = useState<Tab>("home");
-  const [activeDogId, setActiveDogId] = usePersisted("paw-active-dog", "fido");
-  const [zampe, setZampe] = usePersisted("paw-zampe", ME.zampeIniziali);
-  const [missions, setMissions] = usePersisted<Mission[]>("paw-missions", MISSIONS);
+  const [dogs, setDogs] = usePersisted<Dog[]>(K("dogs"), []);
+  const [activeDogId, setActiveDogId] = usePersisted(K("active-dog"), "");
+  const [zampe, setZampe] = usePersisted(K("zampe"), 340);
+  const [missions, setMissions] = usePersisted<Mission[]>(K("missions"), MISSIONS);
   const [suggestions, setSuggestions] = useState<Suggestion[]>(SUGGESTIONS);
-  const [meetings, setMeetings] = usePersisted<Meeting[]>("paw-meetings", INITIAL_MEETINGS);
-  const [feed, setFeed] = usePersisted<Post[]>("paw-feed", POSTS);
-  const [groups, setGroups] = usePersisted<Group[]>("paw-groups", GROUPS);
-  const [rsvps, setRsvps] = usePersisted<Record<string, boolean>>("paw-rsvps", {});
+  const [meetings, setMeetings] = usePersisted<Meeting[]>(K("meetings"), []);
+  const [feed, setFeed] = usePersisted<Post[]>(K("feed"), POSTS);
+  const [groups, setGroups] = usePersisted<Group[]>(K("groups"), GROUPS);
+  const [rsvps, setRsvps] = usePersisted<Record<string, boolean>>(K("rsvps"), {});
   const [notifs, setNotifs] = useState<Notif[]>(NOTIF_SEED);
   const [notifsOpen, setNotifsOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -71,7 +141,7 @@ export default function App() {
   const [modal, setModal] = useState<{ checklist: string | null; rating: string | null; report: string | null }>({ checklist: null, rating: null, report: null });
   const [radarOpen, setRadarOpen] = useState(false);
   const [criticOpen, setCriticOpen] = useState(false);
-  const [criticDone, setCriticDone] = usePersisted<boolean>("paw-critic-done", false);
+  const [criticDone, setCriticDone] = usePersisted<boolean>(K("critic-done"), false);
   const replyIdx = useRef(0);
   const toastId = useRef(0);
 
@@ -87,11 +157,11 @@ export default function App() {
   const { photos, loading: photosLoading } = useDogPhotos();
 
   /* ---------- Fase 2 ---------- */
-  const [events, setEvents] = usePersisted<AppEvent[]>("paw-events", EVENTS);
-  const [redeemed, setRedeemed] = usePersisted<Record<string, boolean>>("paw-redeemed", {});
-  const [consents, setConsents] = usePersisted<ConsentItem[]>("paw-consents", CONSENTS);
-  const [consentLog, setConsentLog] = usePersisted<LogEntry[]>("paw-consent-log", CONSENT_LOG_SEED);
-  const [unlocked, setUnlocked] = usePersisted<string[]>("paw-unlocked", []);
+  const [events, setEvents] = usePersisted<AppEvent[]>(K("events"), EVENTS);
+  const [redeemed, setRedeemed] = usePersisted<Record<string, boolean>>(K("redeemed"), {});
+  const [consents, setConsents] = usePersisted<ConsentItem[]>(K("consents"), CONSENTS);
+  const [consentLog, setConsentLog] = usePersisted<LogEntry[]>(K("consent-log"), CONSENT_LOG_SEED);
+  const [unlocked, setUnlocked] = usePersisted<string[]>(K("unlocked"), []);
   const [whatsNew, setWhatsNew] = useState(() => {
     try { return localStorage.getItem("paw-w2-seen") !== "1"; } catch { return true; }
   });
@@ -150,13 +220,13 @@ export default function App() {
   };
 
   /* ---------- feed reale ---------- */
-  const [postComments, setPostComments] = usePersisted<Record<string, string[]>>("paw-comments", {});
+  const [postComments, setPostComments] = usePersisted<Record<string, string[]>>(K("comments"), {});
 
   const addPost = (text: string) => {
     const dog = activeDog;
     const post: Post = {
       id: `p-${Date.now()}`,
-      author: ME.name,
+      author: user.name,
       dog: `${dog.name} · ${dog.breed}`,
       tone: dog.tone,
       photoDog: dog.id,
@@ -174,17 +244,39 @@ export default function App() {
     setPostComments((c) => ({ ...c, [postId]: [...(c[postId] ?? []), text] }));
   };
 
-  /* reset reale: pulisce la persistenza e ricomincia da capo */
-  const resetAll = () => {
+  /* reset reale dei dati dell'account su questo dispositivo (l'account resta) */
+  const resetData = () => {
     try {
       Object.keys(localStorage)
-        .filter((k) => k.startsWith("paw-"))
+        .filter((k) => k.startsWith(`paw-${user.id}-`))
         .forEach((k) => localStorage.removeItem(k));
     } catch { /* nessun storage */ }
     window.location.reload();
   };
 
-  const activeDog = MY_DOGS.find((d) => d.id === activeDogId) ?? MY_DOGS[0];
+  /* ---------- gestione cani ---------- */
+  const addDog = (d: Dog) => {
+    setDogs((p) => [...p, d]);
+    setActiveDogId((cur) => cur || d.id);
+  };
+  const updateDog = (d: Dog) => setDogs((p) => p.map((x) => (x.id === d.id ? d : x)));
+  const removeDog = (id: string) => {
+    setDogs((p) => {
+      const next = p.filter((x) => x.id !== id);
+      setActiveDogId((cur) => (cur === id ? next[0]?.id ?? "" : cur));
+      return next;
+    });
+  };
+
+  const activeDog = dogs.find((d) => d.id === activeDogId) ?? dogs[0];
+
+  /* foto: upload dell'utente → foto di razza → mappa CDN */
+  const photo = (id: string): string | undefined => {
+    const mine = dogs.find((d) => d.id === id);
+    if (mine?.photo) return mine.photo;
+    if (mine?.breedKey) return breedPhoto(mine.breedKey);
+    return DOG_PHOTOS[id];
+  };
 
   /* ---------- toast & notifiche ---------- */
   const toast = useCallback((text: string, kind: ToastItem["kind"] = "ok") => {
@@ -306,8 +398,13 @@ export default function App() {
   /* ---------- ctx ---------- */
   const ctx: AppCtx = {
     tab, goto: (t) => { setTab(t); setNotifsOpen(false); },
+    user,
+    updateUser: (patch) => onUpdateUser(user.id, patch),
+    logout: onLogout,
+    dogs, addDog, updateDog, removeDog,
+    suggestionsFor,
     activeDog, setDog: setActiveDogId,
-    photo: (dogId: string) => photos[dogId],
+    photo,
     photosLoading,
     zampe, missions, bumpMission, claimMission,
     suggestions, propose, meetings,
@@ -326,7 +423,8 @@ export default function App() {
     redeemed, redeem,
     consents, toggleConsent, consentLog,
     unlocked,
-    resetAll,
+    resetData,
+    deleteAccount: onDeleteAccount,
     addPost, postComments, addComment,
     openCritic: () => setCriticOpen(true),
     criticDone,
@@ -341,6 +439,11 @@ export default function App() {
     return () => window.clearInterval(t);
   }, []);
   const hhmm = `${String(clock.getHours()).padStart(2, "0")}:${String(clock.getMinutes()).padStart(2, "0")}`;
+
+  /* nessun cane registrato → onboarding obbligatorio */
+  if (!activeDog) {
+    return <DogOnboarding user={user} onAdd={(d) => { addDog(d); toast(`Benvenuto nel branco, ${d.name}!`, "zampe"); }} />;
+  }
 
   return (
     <div className={`relative min-h-dvh overflow-hidden bg-pine-950 transition-colors duration-500 ${dark ? "theme-dark" : ""}`}>

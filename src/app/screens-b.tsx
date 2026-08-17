@@ -1,11 +1,12 @@
 import { useState } from "react";
 import {
-  BADGES, ME, MY_DOGS, PARTNERS, RATING_TAGS_DOG, RATING_TAGS_OWNER, REPORT_CATS, SEASON, WELFARE_CHECKS,
-  levelFor, type Meeting, type Partner,
+  BADGES, PARTNERS, RATING_TAGS_DOG, RATING_TAGS_OWNER, REPORT_CATS, SEASON, WELFARE_CHECKS,
+  levelFor, type Dog, type Meeting, type Partner,
 } from "./data";
+import { ConfirmModal, DogModal, ProfileEditModal } from "./screens-f";
 import {
   type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, SlotPicker, Stars, Sticker, Toggle,
-  IcCal, IcChat, IcChevR, IcFlagSm, IcLock, IcPin, IcPlus, IcSearch, IcSend, IcShieldSm,
+  IcCal, IcChat, IcChevR, IcEdit, IcFlagSm, IcLock, IcLogOut, IcPin, IcPlus, IcSearch, IcSend, IcShieldSm, IcTrash,
 } from "./ui";
 import { PawSolid, IconCheck } from "../components/icons";
 
@@ -68,7 +69,7 @@ function MeetingCard({ m, ctx, onReschedule }: { m: Meeting; ctx: AppCtx; onResc
           <Sticker src={ctx.photo(m.dog.id)} alt={m.dog.name} tone={m.dog.tone} className="h-13 w-13" tilt={-4} />
           <div className="min-w-0 flex-1">
             <p className="font-display text-[16px] leading-tight font-extrabold text-ink-900">
-              {m.dog.name} <span className="text-ink-400">×</span> {MY_DOGS.find((d) => d.id === m.myDogId)?.name ?? "il tuo cane"}
+              {m.dog.name} <span className="text-ink-400">×</span> {ctx.dogs.find((d: Dog) => d.id === m.myDogId)?.name ?? "il tuo cane"}
             </p>
             <p className="text-[12px] text-ink-600">{m.owner.name} · {m.owner.rating}★ · {m.owner.tag}</p>
           </div>
@@ -149,7 +150,7 @@ function RescheduleModal({ m, ctx, onClose }: { m: Meeting | null; ctx: AppCtx; 
   const [day, setDay] = useState("Domani");
   const [time, setTime] = useState("18:00");
   return (
-    <Modal open={!!m} onClose={onClose} kicker="Riprogramma incontro" title={m ? `${m.dog.name} × ${MY_DOGS.find((d) => d.id === m.myDogId)?.name ?? ""}` : ""}>
+    <Modal open={!!m} onClose={onClose} kicker="Riprogramma incontro" title={m ? `${m.dog.name} × ${ctx.dogs.find((d: Dog) => d.id === m.myDogId)?.name ?? ""}` : ""}>
       {m && (
         <div className="space-y-3.5">
           <p className="text-[13px] leading-snug text-ink-600">
@@ -203,7 +204,7 @@ export function FeedSection({ ctx }: { ctx: AppCtx }) {
           <div className="flex items-center gap-2.5">
             <Sticker src={ctx.photo(ctx.activeDog.id)} alt={ctx.activeDog.name} tone={ctx.activeDog.tone} className="h-10 w-10" tilt={-3} />
             <div>
-              <p className="font-display text-[13.5px] leading-tight font-bold text-ink-900">{ME.name}</p>
+              <p className="font-display text-[13.5px] leading-tight font-bold text-ink-900">{ctx.user.name}</p>
               <p className="text-[10.5px] text-ink-400">con {ctx.activeDog.name} · pubblico nel branco</p>
             </div>
           </div>
@@ -325,7 +326,7 @@ export function FeedSection({ ctx }: { ctx: AppCtx }) {
                 )}
                 {(ctx.postComments[p.id] ?? []).map((c, i) => (
                   <p key={i} className="msg-in mb-1.5 text-[12.5px] text-ink-600">
-                    <strong className="text-ink-900">{ME.name}:</strong> {c}
+                    <strong className="text-ink-900">{ctx.user.name}:</strong> {c}
                   </p>
                 ))}
                 <div className="mt-2 flex items-center gap-2">
@@ -363,11 +364,21 @@ const PRIVACY_FIELDS = [
 
 export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
   const [privacy, setPrivacy] = useState(PRIVACY_FIELDS);
-  const [healthOpen, setHealthOpen] = useState<string | null>("fido");
+  const [healthOpen, setHealthOpen] = useState<string | null>(ctx.dogs[0]?.id ?? null);
   const lvl = levelFor(ctx.zampe);
+
+  /* modali: profilo, cani, conferme */
+  const [editProfile, setEditProfile] = useState(false);
+  const [dogModal, setDogModal] = useState<{ open: boolean; dog: Dog | null }>({ open: false, dog: null });
+  const [confirm, setConfirm] = useState<null | { title: string; desc: string; label: string; tone: "flame" | "amber"; onYes: () => void }>(null);
 
   return (
     <div className="space-y-5">
+      {editProfile && <ProfileEditModal user={ctx.user} onSave={(p) => { ctx.updateUser(p); ctx.toast("Profilo aggiornato"); }} onClose={() => setEditProfile(false)} />}
+      {dogModal.open && <DogModal dog={dogModal.dog} onSave={(d) => { dogModal.dog ? ctx.updateDog(d) : ctx.addDog(d); ctx.toast(dogModal.dog ? "Cane aggiornato" : `${d.name} aggiunto al branco!`, "zampe"); }} onClose={() => setDogModal({ open: false, dog: null })} />}
+      {confirm && (
+        <ConfirmModal open onClose={() => setConfirm(null)} onConfirm={confirm.onYes} title={confirm.title} desc={confirm.desc} confirmLabel={confirm.label} tone={confirm.tone} />
+      )}
       {/* stagione a tema (FR-G06) */}
       <section className="grad-sunset relative overflow-hidden rounded-md border-2 border-ink-900 p-4 shadow-hard-sm">
         <PawSolid className="anim-drift absolute -top-2 right-3 h-12 w-12 text-milk/25" />
@@ -379,18 +390,24 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
       {/* intestazione */}
       <section className="overflow-hidden rounded-md border-2 border-ink-900 bg-pine-800 shadow-hard">
         <div className="flex items-center gap-3.5 p-4">
-          <span className="grid h-14 w-14 place-items-center rounded-sm bg-lime-400 font-display text-xl font-extrabold text-pine-950">MR</span>
+          <span className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-sm bg-lime-400 font-display text-xl font-extrabold text-pine-950">
+            {ctx.user.photo ? <img src={ctx.user.photo} alt={ctx.user.name} className="absolute inset-0 h-full w-full object-cover" /> : ctx.user.name.slice(0, 2).toUpperCase()}
+          </span>
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2 font-display text-lg leading-tight font-extrabold text-milk">
-              {ME.name} <IcShieldSm className="h-4.5 w-4.5 text-lime-400" />
+              {ctx.user.name} <IcShieldSm className="h-4.5 w-4.5 text-lime-400" />
             </p>
-            <p className="text-[12px] text-sage-300">{ME.city} · 2 cani</p>
+            <p className="truncate text-[12px] text-sage-300">{ctx.user.city} · {ctx.dogs.length} {ctx.dogs.length === 1 ? "cane" : "cani"} · {ctx.user.email}</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               <Chip tone="lime">profilo verificato</Chip>
-              <Chip tone="pine">{ME.patente}</Chip>
+              <Chip tone="pine">Patente di branco</Chip>
             </div>
           </div>
+          <button onClick={() => setEditProfile(true)} className="grid h-9 w-9 shrink-0 place-items-center rounded-sm border-2 border-lime-400/50 text-lime-400 transition-colors hover:bg-lime-400 hover:text-pine-950" aria-label="Modifica profilo">
+            <IcEdit className="h-4 w-4" />
+          </button>
         </div>
+        {ctx.user.bio && <p className="border-t border-pine-700 px-4 py-2.5 text-[12.5px] leading-snug text-sage-200">{ctx.user.bio}</p>}
         <div className="border-t border-pine-700 bg-pine-900 px-4 py-3">
           <div className="flex items-center justify-between">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-sage-300">Livello {lvl.idx + 1} · {lvl.name}</p>
@@ -527,14 +544,19 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
 
       {/* cani */}
       <section>
-        <h3 className="mb-2.5 font-display text-lg font-extrabold text-ink-900">I miei cani</h3>
+        <div className="mb-2.5 flex items-center justify-between">
+          <h3 className="font-display text-lg font-extrabold text-ink-900">I miei cani</h3>
+          <button onClick={() => setDogModal({ open: true, dog: null })} className="flex items-center gap-1.5 rounded-sm border-2 border-ink-900 bg-lime-400 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-900 shadow-hard-sm transition-transform hover:-translate-y-0.5">
+            <IcPlus className="h-3.5 w-3.5" /> Aggiungi
+          </button>
+        </div>
         <div className="space-y-3">
-          {MY_DOGS.map((d) => {
+          {ctx.dogs.map((d: Dog) => {
             const open = healthOpen === d.id;
             return (
               <div key={d.id} className="overflow-hidden rounded-md border-2 border-ink-900 bg-card-50 shadow-hard-sm">
                 <button onClick={() => setHealthOpen(open ? null : d.id)} className="flex w-full items-center gap-3 p-3.5 text-left">
-                  <Sticker src={ctx.photo(d.id)} alt={d.name} tone={d.tone} className="h-14 w-14" tilt={d.id === "fido" ? -4 : 4} />
+                  <Sticker src={ctx.photo(d.id)} alt={d.name} tone={d.tone} className="h-14 w-14" tilt={-4} />
                   <div className="min-w-0 flex-1">
                     <p className="font-display text-[15.5px] leading-tight font-bold text-ink-900">{d.name}</p>
                     <p className="text-[11.5px] text-ink-400">{d.breed} · {d.age} · {d.sex} · {d.size}</p>
