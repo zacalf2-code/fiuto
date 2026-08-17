@@ -10,6 +10,7 @@ import { IcMoon, IcSun, TabBar, Toasts, fireConfetti } from "./app/ui";
 import { HomeScreen, MatchScreen, ChatDrawer } from "./app/screens-a";
 import { MeetScreen, ProfileScreen, ChecklistModal, RatingModal, ReportModal } from "./app/screens-b";
 import { CommunityHub, WhatsNewSheet } from "./app/screens-c";
+import { RadarScreen } from "./app/screens-d";
 import { PawSolid, IconBone, IconHeartPaw } from "./components/icons";
 import { IcBell, TAB_META } from "./app/ui";
 
@@ -67,6 +68,7 @@ export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [chatId, setChatId] = useState<string | null>(null);
   const [modal, setModal] = useState<{ checklist: string | null; rating: string | null; report: string | null }>({ checklist: null, rating: null, report: null });
+  const [radarOpen, setRadarOpen] = useState(false);
   const replyIdx = useRef(0);
   const toastId = useRef(0);
 
@@ -440,7 +442,7 @@ export default function App() {
             {tab === "profilo" && <ProfileScreen ctx={ctx} />}
           </div>
 
-          <TabBar tab={tab} setTab={(t) => { setTab(t); setNotifsOpen(false); }} badge={badge} />
+          <TabBar tab={tab} setTab={(t) => { setTab(t); setNotifsOpen(false); }} badge={badge} onRadar={() => setRadarOpen(true)} />
 
           {/* overlay */}
           <Toasts items={toasts} dismiss={(id) => setToasts((t) => t.filter((x) => x.id !== id))} />
@@ -456,6 +458,7 @@ export default function App() {
               }}
             />
           )}
+          {radarOpen && <RadarScreen ctx={ctx} onClose={() => setRadarOpen(false)} />}
         </div>
       </div>
     </div>

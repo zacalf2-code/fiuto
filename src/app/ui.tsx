@@ -62,6 +62,15 @@ export const IcSun = ({ className }: P) => (
 export const IcMoon = ({ className }: P) => (
   <svg {...base(className)}><path d="M20 13.6A8.2 8.2 0 0 1 10.4 4a8.2 8.2 0 1 0 9.6 9.6z" /></svg>
 );
+export const IcRadar = ({ className }: P) => (
+  <svg {...base(className)}>
+    <path d="M12 12 19 5.5" />
+    <path d="M12 3a9 9 0 1 1-9 9" />
+    <path d="M12 7a5 5 0 1 1-5 5" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
+    <circle cx="19" cy="5.5" r="1.2" fill="currentColor" stroke="none" />
+  </svg>
+);
 
 /* ---------- primitivi ---------- */
 
@@ -259,33 +268,49 @@ const TABS: { id: Tab; icon: React.ComponentType<P> }[] = [
   { id: "profilo", icon: IcUser },
 ];
 
-export function TabBar({ tab, setTab, badge }: { tab: Tab; setTab: (t: Tab) => void; badge: number }) {
+export function TabBar({ tab, setTab, badge, onRadar }: { tab: Tab; setTab: (t: Tab) => void; badge: number; onRadar: () => void }) {
+  const renderTab = (t: { id: Tab; icon: React.ComponentType<P> }) => {
+    const Ico = t.icon;
+    const meta = TAB_META[t.id];
+    const active = tab === t.id;
+    return (
+      <button key={t.id} onClick={() => setTab(t.id)} className="group relative flex flex-col items-center gap-1 py-2.5" aria-label={meta.label}>
+        <span
+          className={`relative grid h-8 w-full max-w-14 place-items-center rounded-sm transition-all duration-300 ${
+            active ? `${meta.pill} shadow-hard-sm -translate-y-0.5` : "text-ink-400 group-hover:text-ink-900 group-hover:-translate-y-1"
+          }`}
+        >
+          <Ico className={`h-[19px] w-[19px] ${active ? "anim-wiggle" : ""}`} />
+          {t.id === "incontri" && badge > 0 && (
+            <span className={`badge-bounce absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center rounded-full border border-ink-900 px-1 font-mono text-[9px] font-bold ${active ? "bg-pine-950 text-lime-400" : "bg-flame-500 text-milk"}`}>
+              {badge}
+            </span>
+          )}
+        </span>
+        <span className={`font-mono text-[9px] font-bold uppercase tracking-wider ${active ? "text-ink-900" : "text-ink-400"}`}>{meta.label}</span>
+        {active && <span className={`absolute bottom-0 h-[3px] w-8 rounded-full ${meta.under}`} />}
+      </button>
+    );
+  };
   return (
     <nav className="relative z-40 border-t-2 border-ink-900 bg-card-50">
-      <div className="grid grid-cols-5">
-        {TABS.map((t) => {
-          const Ico = t.icon;
-          const meta = TAB_META[t.id];
-          const active = tab === t.id;
-          return (
-            <button key={t.id} onClick={() => setTab(t.id)} className="group relative flex flex-col items-center gap-1 py-2.5" aria-label={meta.label}>
-              <span
-                className={`relative grid h-8 w-14 place-items-center rounded-sm transition-all duration-300 ${
-                  active ? `${meta.pill} shadow-hard-sm -translate-y-0.5` : "text-ink-400 group-hover:text-ink-900 group-hover:-translate-y-1"
-                }`}
-              >
-                <Ico className={`h-[19px] w-[19px] ${active ? "anim-wiggle" : ""}`} />
-                {t.id === "incontri" && badge > 0 && (
-                  <span className={`badge-bounce absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center rounded-full border border-ink-900 px-1 font-mono text-[9px] font-bold ${active ? "bg-pine-950 text-lime-400" : "bg-flame-500 text-milk"}`}>
-                    {badge}
-                  </span>
-                )}
-              </span>
-              <span className={`font-mono text-[9.5px] font-bold uppercase tracking-wider ${active ? "text-ink-900" : "text-ink-400"}`}>{meta.label}</span>
-              {active && <span className={`absolute bottom-0 h-[3px] w-8 rounded-full ${meta.under}`} />}
-            </button>
-          );
-        })}
+      {/* FAB Radar: circolare, sollevato, al centro */}
+      <button
+        onClick={onRadar}
+        aria-label="Radar di quartiere"
+        className="group absolute -top-7 left-1/2 z-10 grid h-14 w-14 -translate-x-1/2 place-items-center rounded-full border-2 border-ink-900 bg-pine-800 text-lime-400 shadow-hard transition-transform hover:-translate-y-1 hover:scale-105 active:translate-y-0"
+      >
+        <span className="absolute inset-0 rounded-full border-2 border-lime-400/50 ping-ring" aria-hidden />
+        <IcRadar className="h-6 w-6 anim-spin-slow" />
+        <span className="absolute -bottom-0.5 font-mono text-[7.5px] font-bold uppercase tracking-widest text-lime-400">radar</span>
+      </button>
+      <div className="grid grid-cols-6">
+        {renderTab(TABS[0])}
+        {renderTab(TABS[1])}
+        <span className="py-2.5" aria-hidden />
+        {renderTab(TABS[2])}
+        {renderTab(TABS[3])}
+        {renderTab(TABS[4])}
       </div>
     </nav>
   );
