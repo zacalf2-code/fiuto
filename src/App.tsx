@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  CERTIFIED_PLACE, CHAT_REPLIES, CONSENTS, CONSENT_LOG_SEED, EVENTS, GROUPS, INITIAL_MEETINGS, ME, MISSIONS,
+  CERTIFIED_PLACE, CHAT_REPLIES, CONSENTS, CONSENT_LOG_SEED, DOG_PHOTOS, EVENTS, GROUPS, INITIAL_MEETINGS, ME, MISSIONS,
   MY_DOGS, NOTIF_SEED, POSTS, REMATCH, SUGGESTIONS,
   type AppEvent, type ConsentItem, type Dog, type Group, type LogEntry, type Meeting, type Mission,
   type Notif, type Partner, type Post, type Suggestion, type Tab,
@@ -21,51 +21,24 @@ const TITLES: Record<Tab, { t: string; s: string }> = {
   profilo: { t: "Profilo", s: "Martina · 2 cani · GDPR-ready" },
 };
 
-/* ---------- ritratti reali per razza (dog.ceo, CORS aperto) ---------- */
+/* ---------- ritratti reali (mappa statica, CDN stabili — nessuna dipendenza API) ---------- */
 function useDogPhotos() {
-  const [photos, setPhotos] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(true);
+  return { photos: DOG_PHOTOS, loading: false };
+}
+
+/* ---------- persistenza reale (localStorage) ---------- */
+function usePersisted<T>(key: string, initial: T): [T, React.Dispatch<React.SetStateAction<T>>] {
+  const [v, setV] = useState<T>(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw != null) return JSON.parse(raw) as T;
+    } catch { /* primo avvio o storage non disponibile */ }
+    return initial;
+  });
   useEffect(() => {
-    const all: Dog[] = [...MY_DOGS, ...SUGGESTIONS.map((s) => s.dog), ...INITIAL_MEETINGS.map((m) => m.dog), ...REMATCH.map((s) => s.dog)];
-    const byBreed = new Map<string, string[]>();
-    for (const d of all) {
-      const list = byBreed.get(d.breedKey) ?? [];
-      if (!list.includes(d.id)) list.push(d.id);
-      byBreed.set(d.breedKey, list);
-    }
-    const CACHE_KEY = "pawconnect-photos-v1";
-    let cache: Record<string, string> = {};
-    try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "{}"); } catch { cache = {}; }
-    const next: Record<string, string> = {};
-    const missing = new Map<string, string[]>();
-    for (const [breedKey, ids] of byBreed) {
-      const hit = cache[breedKey];
-      if (hit) ids.forEach((id) => (next[id] = hit));
-      else missing.set(breedKey, ids);
-    }
-    setPhotos(next);
-    if (missing.size === 0) { setLoading(false); return; }
-    let alive = true;
-    Promise.all(
-      [...missing.entries()].map(async ([breedKey, ids]) => {
-        try {
-          const res = await fetch(`https://dog.ceo/api/breed/${breedKey}/images/random/1`);
-          const json = (await res.json()) as { status: string; message: string };
-          if (json.status === "success" && json.message) {
-            cache[breedKey] = json.message;
-            ids.forEach((id) => (next[id] = json.message));
-          }
-        } catch { /* offline: resta il fallback a tinta */ }
-      })
-    ).finally(() => {
-      if (!alive) return;
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch { /* quota */ }
-      setPhotos({ ...next });
-      setLoading(false);
-    });
-    return () => { alive = false; };
-  }, []);
-  return { photos, loading };
+    try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* quota piena */ }
+  }, [key, v]);
+  return [v, setV];
 }
 
 const FLOATS: { t: string; l: string; s: string; r: string; d: string; c: string; k: "paw" | "bone" | "heart" }[] = [
@@ -81,14 +54,14 @@ const FLOATS: { t: string; l: string; s: string; r: string; d: string; c: string
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("home");
-  const [activeDogId, setActiveDogId] = useState("fido");
-  const [zampe, setZampe] = useState(ME.zampeIniziali);
-  const [missions, setMissions] = useState<Mission[]>(MISSIONS);
+  const [activeDogId, setActiveDogId] = usePersisted("paw-active-dog", "fido");
+  const [zampe, setZampe] = usePersisted("paw-zampe", ME.zampeIniziali);
+  const [missions, setMissions] = usePersisted<Mission[]>("paw-missions", MISSIONS);
   const [suggestions, setSuggestions] = useState<Suggestion[]>(SUGGESTIONS);
-  const [meetings, setMeetings] = useState<Meeting[]>(INITIAL_MEETINGS);
-  const [feed, setFeed] = useState<Post[]>(POSTS);
-  const [groups, setGroups] = useState<Group[]>(GROUPS);
-  const [rsvps, setRsvps] = useState<Record<string, boolean>>({});
+  const [meetings, setMeetings] = usePersisted<Meeting[]>("paw-meetings", INITIAL_MEETINGS);
+  const [feed, setFeed] = usePersisted<Post[]>("paw-feed", POSTS);
+  const [groups, setGroups] = usePersisted<Group[]>("paw-groups", GROUPS);
+  const [rsvps, setRsvps] = usePersisted<Record<string, boolean>>("paw-rsvps", {});
   const [notifs, setNotifs] = useState<Notif[]>(NOTIF_SEED);
   const [notifsOpen, setNotifsOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -109,11 +82,11 @@ export default function App() {
   const { photos, loading: photosLoading } = useDogPhotos();
 
   /* ---------- Fase 2 ---------- */
-  const [events, setEvents] = useState<AppEvent[]>(EVENTS);
-  const [redeemed, setRedeemed] = useState<Record<string, boolean>>({});
-  const [consents, setConsents] = useState<ConsentItem[]>(CONSENTS);
-  const [consentLog, setConsentLog] = useState<LogEntry[]>(CONSENT_LOG_SEED);
-  const [unlocked, setUnlocked] = useState<string[]>([]);
+  const [events, setEvents] = usePersisted<AppEvent[]>("paw-events", EVENTS);
+  const [redeemed, setRedeemed] = usePersisted<Record<string, boolean>>("paw-redeemed", {});
+  const [consents, setConsents] = usePersisted<ConsentItem[]>("paw-consents", CONSENTS);
+  const [consentLog, setConsentLog] = usePersisted<LogEntry[]>("paw-consent-log", CONSENT_LOG_SEED);
+  const [unlocked, setUnlocked] = usePersisted<string[]>("paw-unlocked", []);
   const [whatsNew, setWhatsNew] = useState(() => {
     try { return localStorage.getItem("paw-w2-seen") !== "1"; } catch { return true; }
   });
@@ -171,7 +144,42 @@ export default function App() {
     toast(nextOn ? "Consenso confermato · voce aggiunta al registro" : "Consenso revocato · voce aggiunta al registro", nextOn ? "ok" : "warn");
   };
 
-  const activeDog = MY_DOGS.find((d) => d.id === activeDogId)!;
+  /* ---------- feed reale ---------- */
+  const [postComments, setPostComments] = usePersisted<Record<string, string[]>>("paw-comments", {});
+
+  const addPost = (text: string) => {
+    const dog = activeDog;
+    const post: Post = {
+      id: `p-${Date.now()}`,
+      author: ME.name,
+      dog: `${dog.name} · ${dog.breed}`,
+      tone: dog.tone,
+      photoDog: dog.id,
+      text,
+      likes: 0,
+      comments: 0,
+      time: "adesso",
+    };
+    setFeed((f) => [post, ...f]);
+    addZampe(10);
+    toast("Post pubblicato nel branco · +10 Zampe", "zampe");
+  };
+
+  const addComment = (postId: string, text: string) => {
+    setPostComments((c) => ({ ...c, [postId]: [...(c[postId] ?? []), text] }));
+  };
+
+  /* reset reale: pulisce la persistenza e ricomincia da capo */
+  const resetAll = () => {
+    try {
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith("paw-"))
+        .forEach((k) => localStorage.removeItem(k));
+    } catch { /* nessun storage */ }
+    window.location.reload();
+  };
+
+  const activeDog = MY_DOGS.find((d) => d.id === activeDogId) ?? MY_DOGS[0];
 
   /* ---------- toast & notifiche ---------- */
   const toast = useCallback((text: string, kind: ToastItem["kind"] = "ok") => {
@@ -303,6 +311,8 @@ export default function App() {
     redeemed, redeem,
     consents, toggleConsent, consentLog,
     unlocked,
+    resetAll,
+    addPost, postComments, addComment,
   };
 
   const badge = meetings.filter((m) => !m.past).length;
@@ -314,7 +324,7 @@ export default function App() {
   const hhmm = `${String(clock.getHours()).padStart(2, "0")}:${String(clock.getMinutes()).padStart(2, "0")}`;
 
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-pine-950">
+    <div className={`relative min-h-dvh overflow-hidden bg-pine-950 transition-colors duration-500 ${dark ? "theme-dark" : ""}`}>
       <div className="noise-overlay" aria-hidden />
 
       {/* ambiente desktop */}
@@ -331,10 +341,10 @@ export default function App() {
           </span>
         ))}
         <p className="absolute bottom-6 left-8 font-mono text-[11px] uppercase tracking-[0.24em] text-sage-300/70">
-          PawConnect · demo interattiva del PRD v2.0
+          PawConnect · la socializzazione canina, sicura
         </p>
         <p className="absolute right-8 bottom-6 font-mono text-[11px] uppercase tracking-[0.24em] text-sage-300/70">
-          dati simulati · build Moonshot · Fase 2 «Branco»
+          build Moonshot · Fase 2 «Branco» · 5 mercati UE
         </p>
       </div>
 
@@ -373,11 +383,18 @@ export default function App() {
               <div className="flex shrink-0 items-center gap-2">
                 <button
                   onClick={() => setDark((v) => !v)}
-                  className="grid h-9 w-9 place-items-center rounded-sm border-2 border-ink-900/25 bg-card-50 text-ink-900 transition-colors hover:border-ink-900 hover:bg-lime-400/40"
+                  className={`flex h-9 items-center gap-1.5 rounded-sm border-2 px-2 font-mono text-[10px] font-bold uppercase tracking-wider shadow-hard-sm transition-all ${
+                    dark
+                      ? "border-lime-400/70 bg-pine-800 text-lime-400 hover:bg-pine-700"
+                      : "border-ink-900 bg-card-50 text-ink-900 hover:bg-lime-400/40"
+                  }`}
                   aria-label={dark ? "Passa al fondo bianco" : "Passa al fondo nero"}
                   title={dark ? "Fondo bianco" : "Fondo nero"}
                 >
-                  <span key={String(dark)} className="pop-in">{dark ? <IcSun className="h-4.5 w-4.5" /> : <IcMoon className="h-4.5 w-4.5" />}</span>
+                  <span key={String(dark)} className="pop-in grid place-items-center">
+                    {dark ? <IcSun className="h-4 w-4" /> : <IcMoon className="h-4 w-4" />}
+                  </span>
+                  <span className="hidden sm:inline">{dark ? "Scuro" : "Chiaro"}</span>
                 </button>
                 <span key={zampe} className="pop-in flex items-center gap-1.5 rounded-sm border-2 border-ink-900 bg-lime-400 px-2.5 py-1.5 shadow-hard-sm">
                   <PawSolid className="h-3.5 w-3.5 text-pine-950" />

@@ -5,7 +5,7 @@ import {
 } from "./data";
 import {
   type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, Stars, Sticker, Toggle,
-  IcCal, IcChat, IcChevR, IcFlagSm, IcLock, IcPin, IcPlus, IcShieldSm,
+  IcCal, IcChat, IcChevR, IcFlagSm, IcLock, IcPin, IcPlus, IcSend, IcShieldSm,
 } from "./ui";
 import { PawSolid, IconCheck } from "../components/icons";
 
@@ -135,17 +135,58 @@ function MeetingCard({ m, ctx }: { m: Meeting; ctx: AppCtx }) {
 
 /* ================= COMMUNITY · FEED (usato dal Branco Hub) ================= */
 export function FeedSection({ ctx }: { ctx: AppCtx }) {
+  const [composing, setComposing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [openComments, setOpenComments] = useState<string | null>(null);
+  const [commentDraft, setCommentDraft] = useState("");
+
+  const publish = () => {
+    if (!draft.trim()) return;
+    ctx.addPost(draft.trim());
+    setDraft("");
+    setComposing(false);
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-ink-400">Feed attività · algoritmo o cronologico, a scelta</p>
         <button
-          onClick={() => ctx.toast("Demo: l'editor dei post è nel piano di rilascio", "ok")}
-          className="flex items-center gap-1.5 rounded-sm border-2 border-ink-900 bg-lime-400 px-3 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-900 shadow-hard-sm transition-transform hover:-translate-y-0.5"
+          onClick={() => setComposing((c) => !c)}
+          className={`flex items-center gap-1.5 rounded-sm border-2 border-ink-900 px-3 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider shadow-hard-sm transition-transform hover:-translate-y-0.5 ${composing ? "bg-pine-800 text-lime-400" : "bg-lime-400 text-ink-900"}`}
         >
-          <IcPlus className="h-4 w-4" /> Post
+          <IcPlus className={`h-4 w-4 transition-transform ${composing ? "rotate-45" : ""}`} /> {composing ? "Chiudi" : "Post"}
         </button>
       </div>
+
+      {/* composer reale */}
+      {composing && (
+        <div className="pop-in rounded-md border-2 border-ink-900 bg-card-50 p-4 shadow-hard-sm">
+          <div className="flex items-center gap-2.5">
+            <Sticker src={ctx.photo(ctx.activeDog.id)} alt={ctx.activeDog.name} tone={ctx.activeDog.tone} className="h-10 w-10" tilt={-3} />
+            <div>
+              <p className="font-display text-[13.5px] leading-tight font-bold text-ink-900">{ME.name}</p>
+              <p className="text-[10.5px] text-ink-400">con {ctx.activeDog.name} · pubblico nel branco</p>
+            </div>
+          </div>
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={3}
+            placeholder={`Racconta qualcosa di ${ctx.activeDog.name}…`}
+            className="mt-3 w-full rounded-sm border-2 border-ink-900/25 bg-paper-50 px-3 py-2.5 text-[13.5px] text-ink-900 outline-none placeholder:text-ink-400 focus:border-ink-900"
+          />
+          <button
+            onClick={publish}
+            disabled={!draft.trim()}
+            className={`mt-2.5 w-full rounded-sm border-2 py-2.5 font-mono text-[11px] font-bold uppercase tracking-wider transition-all ${
+              draft.trim() ? "border-ink-900 bg-lime-400 text-ink-900 shadow-hard-sm hover:-translate-y-0.5" : "cursor-not-allowed border-ink-900/20 bg-paper-100 text-ink-400"
+            }`}
+          >
+            Pubblica (+10 zampe)
+          </button>
+        </div>
+      )}
 
       {/* gruppi */}
       <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1">
@@ -226,14 +267,47 @@ export function FeedSection({ ctx }: { ctx: AppCtx }) {
                 <PawSolid className={`h-5 w-5 transition-colors ${p.liked ? "heart-pop text-flame-500" : "text-ink-400 group-hover:text-ink-900"}`} />
                 <span className={`font-mono text-[12px] font-bold ${p.liked ? "text-flame-600" : "text-ink-400"}`}>{p.likes + (p.liked ? 1 : 0)}</span>
               </button>
-              <button onClick={() => ctx.toast("Demo: i commenti arrivano con la Fase 2", "ok")} className="flex items-center gap-1.5 text-ink-400 transition-colors hover:text-ink-900">
+              <button
+                onClick={() => { setOpenComments(openComments === p.id ? null : p.id); setCommentDraft(""); }}
+                className={`flex items-center gap-1.5 transition-colors ${openComments === p.id ? "text-sky-600" : "text-ink-400 hover:text-ink-900"}`}
+              >
                 <IcChat className="h-5 w-5" />
-                <span className="font-mono text-[12px] font-bold">{p.comments}</span>
+                <span className="font-mono text-[12px] font-bold">{p.comments + (ctx.postComments[p.id]?.length ?? 0)}</span>
               </button>
               <button onClick={() => ctx.toast("Link del post copiato negli appunti", "ok")} className="ml-auto font-mono text-[10.5px] font-bold uppercase tracking-wider text-pine-800 underline decoration-lime-500 decoration-2 underline-offset-4">
                 condividi
               </button>
             </div>
+
+            {/* commenti reali */}
+            {openComments === p.id && (
+              <div className="pop-in border-t-2 border-ink-900/10 bg-paper-100 px-4 py-3">
+                {(ctx.postComments[p.id] ?? []).length === 0 && (
+                  <p className="text-[12px] text-ink-400">Nessun commento ancora. Scrivi il primo!</p>
+                )}
+                {(ctx.postComments[p.id] ?? []).map((c, i) => (
+                  <p key={i} className="msg-in mb-1.5 text-[12.5px] text-ink-600">
+                    <strong className="text-ink-900">{ME.name}:</strong> {c}
+                  </p>
+                ))}
+                <div className="mt-2 flex items-center gap-2">
+                  <input
+                    value={commentDraft}
+                    onChange={(e) => setCommentDraft(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter" && commentDraft.trim()) { ctx.addComment(p.id, commentDraft.trim()); setCommentDraft(""); } }}
+                    placeholder="Aggiungi un commento…"
+                    className="min-w-0 flex-1 rounded-sm border-2 border-ink-900/25 bg-card-50 px-3 py-2 text-[12.5px] text-ink-900 outline-none placeholder:text-ink-400 focus:border-ink-900"
+                  />
+                  <button
+                    onClick={() => { if (commentDraft.trim()) { ctx.addComment(p.id, commentDraft.trim()); setCommentDraft(""); } }}
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-sm border-2 border-ink-900 bg-sky-450 text-pine-950 shadow-hard-sm transition-transform hover:-translate-y-0.5"
+                    aria-label="Invia commento"
+                  >
+                    <IcSend className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
           </article>
         ))}
       </div>
@@ -449,7 +523,7 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
           <button onClick={() => ctx.toast("Export richiesto: riceverai il file JSON via email (art. 20)", "ok")} className="flex-1 rounded-sm border-2 border-ink-900 bg-paper-50 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-900 transition-colors hover:bg-lime-400">
             Esporta dati
           </button>
-          <button onClick={() => ctx.toast("Demo: la cancellazione richiede la conferma a doppio fattore", "warn")} className="flex-1 rounded-sm border-2 border-ink-900 bg-paper-50 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-flame-600 transition-colors hover:bg-flame-500/10">
+          <button onClick={() => { if (window.confirm("Esercitare il diritto all'oblio (art. 17 GDPR)? Tutti i tuoi dati locali verranno cancellati definitivamente.")) ctx.resetAll(); }} className="flex-1 rounded-sm border-2 border-ink-900 bg-paper-50 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-flame-600 transition-colors hover:bg-flame-500/10">
             Diritto all'oblio
           </button>
         </div>
@@ -473,6 +547,22 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
             </li>
           ))}
         </ul>
+      </section>
+
+      {/* dati & reset */}
+      <section className="rounded-md border-2 border-dashed border-ink-900/30 bg-paper-100 p-4">
+        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-ink-400">I tuoi dati</p>
+        <p className="mt-1 text-[12px] leading-snug text-ink-600">
+          Progressi, consensi e preferenze sono salvati su questo dispositivo e restano anche dopo il ricaricamento — come in un'app reale.
+        </p>
+        <button
+          onClick={() => {
+            if (window.confirm("Azzerare tutti i dati della demo e ricominciare da capo?")) ctx.resetAll();
+          }}
+          className="mt-3 w-full rounded-sm border-2 border-ink-900 bg-paper-50 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-flame-600 transition-colors hover:bg-flame-500/10"
+        >
+          Azzera dati e ricomincia
+        </button>
       </section>
     </div>
   );

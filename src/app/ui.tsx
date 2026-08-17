@@ -349,6 +349,9 @@ export interface AppCtx {
   toast: (text: string, kind?: ToastItem["kind"]) => void;
   feed: Post[];
   toggleLike: (id: string) => void;
+  addPost: (text: string) => void;
+  postComments: Record<string, string[]>;
+  addComment: (postId: string, text: string) => void;
   groups: Group[];
   toggleGroup: (id: string) => void;
   rsvps: Record<string, boolean>;
@@ -363,4 +366,5 @@ export interface AppCtx {
   toggleConsent: (id: string) => void;
   consentLog: LogEntry[];
   unlocked: string[];
+  resetAll: () => void;
 }

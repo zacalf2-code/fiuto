@@ -350,3 +350,23 @@ export const SEASON = {
   name: "Primavera al Parco",
   desc: "Zampe doppie sulle missioni di esplorazione fino al 21 giugno.",
 };
+
+/* ---------- ritratti reali per ogni cane (CDN stabili, produzione) ---------- */
+const U = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=640&q=80`;
+export const DOG_PHOTOS: Record<string, string> = {
+  fido: U("photo-1552053831-71594a27632d"),   // Golden Retriever
+  nina: U("photo-1544568100-847a948585b9"),   // Meticcia
+  max: U("photo-1537151625747-768eb6cf92b2"), // Labrador
+  zoe: U("photo-1568315056770-f4a63027dcd3"), // Boxer
+  teo: U("photo-1591160690555-5debfba289f0"), // Golden giovane
+  rocco: U("photo-1548199973-03cce0bbc87b"),  // Setter
+  kira: U("photo-1503256207526-0d5d80fa2f47"),// Border Collie
+  luna: U("photo-1477884213360-7e9d7dcc1e48"),// Levriero
+  luna2: U("photo-1543466835-00a7907e9de1"),  // Levriero (storico)
+  birba: U("photo-1505628346881-b72b27e84530"),// Beagle
+  milo: U("photo-1534361960057-19889db9621e"),// Beagle giovane
+  tea: U("photo-1512723185835-0700e5069a9a"), // Carlino
+  sandy: U("photo-1518717758536-85ae29035b6d"),// Labrador
+  rocky: U("photo-1558788353-f76d92427f16"),  // Pastore Australiano
+  peggy: U("photo-1517849845537-4d257902454a"),// Carlino
+};
