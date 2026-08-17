@@ -1,0 +1,548 @@
+import { useState } from "react";
+import {
+  BADGES, ME, MY_DOGS, RATING_TAGS_DOG, RATING_TAGS_OWNER, REPORT_CATS, WELFARE_CHECKS,
+  levelFor, type Meeting,
+} from "./data";
+import {
+  type AppCtx, Avatar, Chip, EnergyPaws, Modal, ProgressBar, Stars, Toggle,
+  IcChat, IcChevR, IcFlagSm, IcLock, IcPin, IcPlus, IcShieldSm,
+} from "./ui";
+import { PawSolid, IconCheck } from "../components/icons";
+
+/* ================= INCONTRI ================= */
+export function MeetScreen({ ctx }: { ctx: AppCtx }) {
+  const upcoming = ctx.meetings.filter((m) => !m.past);
+  const done = ctx.meetings.filter((m) => m.past);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="font-display text-[1.6rem] font-extrabold text-ink-900">In programma</h2>
+        <p className="text-[12.5px] text-ink-400">{upcoming.length} incontri · tutti in luoghi certificati</p>
+      </div>
+      <div className="space-y-3.5">
+        {upcoming.map((m) => <MeetingCard key={m.id} m={m} ctx={ctx} />)}
+        {upcoming.length === 0 && (
+          <EmptyCard text="Nessun incontro in programma: l'IA può proporti i compagni ideali in un tocco." cta="Apri i match" onCta={() => ctx.goto("match")} />
+        )}
+      </div>
+
+      <div className="pt-2">
+        <h3 className="font-display text-lg font-extrabold text-ink-900">Conclusi</h3>
+        <p className="text-[12.5px] text-ink-400">Lo storico alimenta l'apprendimento del matching (FR-M02)</p>
+      </div>
+      <div className="space-y-3.5">
+        {done.map((m) => <MeetingCard key={m.id} m={m} ctx={ctx} />)}
+      </div>
+    </div>
+  );
+}
+
+function EmptyCard({ text, cta, onCta }: { text: string; cta: string; onCta: () => void }) {
+  return (
+    <div className="rounded-md border-2 border-dashed border-ink-900/25 bg-paper-100 p-4">
+      <p className="text-[13px] text-ink-600">{text}</p>
+      <button onClick={onCta} className="mt-3 inline-flex items-center gap-1.5 rounded-sm border-2 border-ink-900 bg-lime-400 px-3.5 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-ink-900 shadow-hard-sm transition-transform hover:-translate-y-0.5">
+        {cta} <IcChevR className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
+function MeetingCard({ m, ctx }: { m: Meeting; ctx: AppCtx }) {
+  return (
+    <article className="overflow-hidden rounded-md border-2 border-ink-900 bg-card-50 shadow-hard-sm">
+      <div className="flex items-center justify-between border-b-2 border-ink-900/10 bg-paper-100 px-4 py-2">
+        <span className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-ink-900">
+          {m.isToday && !m.past && <span className="h-2 w-2 rounded-full bg-flame-500 pulse-dot" />}
+          {m.dateLabel} · {m.time}
+        </span>
+        {m.status === "pending" && <Chip tone="amber">in attesa</Chip>}
+        {m.status === "confirmed" && !m.past && <Chip tone="lime">confermato</Chip>}
+        {m.past && <Chip tone="paper">concluso</Chip>}
+      </div>
+      <div className="p-4">
+        <div className="flex items-center gap-3">
+          <Avatar name={m.dog.name} tone={m.dog.tone} />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-[16px] leading-tight font-extrabold text-ink-900">
+              {m.dog.name} <span className="text-ink-400">×</span> {MY_DOGS.find((d) => d.id === m.myDogId)?.name ?? "il tuo cane"}
+            </p>
+            <p className="text-[12px] text-ink-600">{m.owner.name} · {m.owner.rating}★ · {m.owner.tag}</p>
+          </div>
+          {!m.past && (
+            <button
+              onClick={() => ctx.openChat(m.id)}
+              className="relative grid h-10 w-10 shrink-0 place-items-center rounded-sm border-2 border-ink-900 bg-paper-50 text-ink-900 shadow-hard-sm transition-transform hover:-translate-y-0.5"
+              aria-label="Apri chat"
+            >
+              <IcChat className="h-4.5 w-4.5" />
+              {m.chat.length > 0 && <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full border-2 border-card-50 bg-flame-500" />}
+            </button>
+          )}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-900">
+            <IcPin className="h-4 w-4 text-moss-600" /> {m.place.name}
+          </span>
+          {m.place.certified && <Chip tone="moss">certificato</Chip>}
+          {m.place.tags.map((t) => <Chip key={t}>{t}</Chip>)}
+        </div>
+
+        <div className="mt-3.5 space-y-2">
+          {m.status === "pending" && (
+            <p className="rounded-sm border-2 border-dashed border-amber-450/60 bg-amber-450/10 px-3 py-2 text-[12px] font-semibold text-[#8a5a10]">
+              In attesa di risposta da {m.owner.name} · decadenza automatica dopo 48 h
+            </p>
+          )}
+          {m.status === "confirmed" && !m.checkedIn && !m.past && (
+            m.isToday ? (
+              <button
+                onClick={() => ctx.openChecklist(m.id)}
+                className="w-full rounded-sm border-2 border-ink-900 bg-lime-400 py-2.5 font-mono text-[11.5px] font-bold uppercase tracking-wider text-ink-900 shadow-hard-sm transition-transform hover:-translate-y-0.5"
+              >
+                Checklist benessere + check-in
+              </button>
+            ) : (
+              <p className="rounded-sm border-2 border-dashed border-ink-900/20 bg-paper-100 px-3 py-2 text-center font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-400">
+                Check-in geolocalizzato disponibile il giorno dell'incontro
+              </p>
+            )
+          )}
+          {m.checkedIn && !m.rated && (
+            <button
+              onClick={() => ctx.openRating(m.id)}
+              className="w-full rounded-sm border-2 border-ink-900 bg-pine-800 py-2.5 font-mono text-[11.5px] font-bold uppercase tracking-wider text-lime-400 shadow-hard-sm transition-transform hover:-translate-y-0.5"
+            >
+              Check-out & doppia valutazione
+            </button>
+          )}
+          {m.past && m.rated && (
+            <div className="flex items-center justify-between rounded-sm bg-paper-100 px-3 py-2">
+              <span className="flex items-center gap-2 text-[12px] font-semibold text-ink-600">
+                Doppia valutazione: <Stars value={m.ratingOwner!} size="h-4 w-4" />
+              </span>
+              <button onClick={() => ctx.openReport(m.id)} className="flex items-center gap-1 font-mono text-[10.5px] font-bold uppercase tracking-wider text-flame-600 underline decoration-2 underline-offset-2">
+                <IcFlagSm className="h-3.5 w-3.5" /> Segnala
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/* ================= COMMUNITY ================= */
+export function CommunityScreen({ ctx }: { ctx: AppCtx }) {
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-display text-[1.6rem] font-extrabold text-ink-900">Il Branco</h2>
+          <p className="text-[12.5px] text-ink-400">Feed, gruppi ed eventi della tua zona</p>
+        </div>
+        <button
+          onClick={() => ctx.toast("Demo: l'editor dei post arriva nella Fase 2", "ok")}
+          className="flex items-center gap-1.5 rounded-sm border-2 border-ink-900 bg-lime-400 px-3 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-900 shadow-hard-sm transition-transform hover:-translate-y-0.5"
+        >
+          <IcPlus className="h-4 w-4" /> Post
+        </button>
+      </div>
+
+      {/* gruppi */}
+      <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1">
+        {ctx.groups.map((g) => (
+          <button
+            key={g.id}
+            onClick={() => ctx.toggleGroup(g.id)}
+            className={`shrink-0 rounded-md border-2 px-3.5 py-2.5 text-left transition-all hover:-translate-y-0.5 ${
+              g.joined ? "border-ink-900 bg-pine-800 shadow-hard-sm" : "border-ink-900/20 bg-card-50 hover:border-ink-900/60"
+            }`}
+          >
+            <p className={`font-display text-[13.5px] leading-tight font-bold ${g.joined ? "text-paper-50" : "text-ink-900"}`}>{g.name}</p>
+            <p className={`mt-0.5 font-mono text-[10px] uppercase tracking-wider ${g.joined ? "text-lime-400" : "text-ink-400"}`}>
+              {g.members} membri · {g.joined ? "iscritta" : "unisciti"}
+            </p>
+          </button>
+        ))}
+      </div>
+
+      {/* feed */}
+      <div className="space-y-4">
+        {ctx.feed.map((p) => (
+          <article key={p.id} className="rounded-md border-2 border-ink-900 bg-card-50 p-4 shadow-hard-sm">
+            <div className="flex items-center gap-3">
+              <Avatar name={p.author} tone={p.tone} />
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-[14.5px] leading-tight font-bold text-ink-900">{p.author}</p>
+                <p className="text-[11.5px] text-ink-400">{p.dog}{p.group ? ` · ${p.group}` : ""} · {p.time}</p>
+              </div>
+            </div>
+            <p className="mt-3 text-[13.5px] leading-relaxed text-ink-600">{p.text}</p>
+            {p.place && (
+              <p className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-moss-600">
+                <IcPin className="h-4 w-4" /> {p.place}
+              </p>
+            )}
+            {p.event && (
+              <div className="mt-3 rounded-sm border-2 border-ink-900 bg-paper-100 p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-display text-[14px] leading-tight font-bold text-ink-900">{p.event.title}</p>
+                    <p className="mt-0.5 font-mono text-[10.5px] uppercase tracking-wider text-ink-400">{p.event.when}</p>
+                  </div>
+                  <button
+                    onClick={() => ctx.toggleRsvp(p.event!.id)}
+                    className={`shrink-0 rounded-sm border-2 border-ink-900 px-3 py-1.5 font-mono text-[10.5px] font-bold uppercase tracking-wider shadow-hard-sm transition-transform hover:-translate-y-0.5 ${
+                      ctx.rsvps[p.event.id] ? "bg-pine-800 text-lime-400" : "bg-lime-400 text-ink-900"
+                    }`}
+                  >
+                    {ctx.rsvps[p.event.id] ? "Parteciperai" : "RSVP sì"}
+                  </button>
+                </div>
+                <p className="mt-2 text-[11.5px] text-ink-400">
+                  <strong className="text-ink-900">{p.event.going + (ctx.rsvps[p.event.id] ? 1 : 0)}</strong> cani confermati · capienza 20 · evento per profili verificati
+                </p>
+              </div>
+            )}
+            <div className="mt-3 flex items-center gap-5 border-t-2 border-dashed border-ink-900/15 pt-3">
+              <button onClick={() => ctx.toggleLike(p.id)} className="group flex items-center gap-1.5" aria-label="Mi piace">
+                <PawSolid className={`h-5 w-5 transition-colors ${p.liked ? "heart-pop text-flame-500" : "text-ink-400 group-hover:text-ink-900"}`} />
+                <span className={`font-mono text-[12px] font-bold ${p.liked ? "text-flame-600" : "text-ink-400"}`}>{p.likes + (p.liked ? 1 : 0)}</span>
+              </button>
+              <button onClick={() => ctx.toast("Demo: i commenti arrivano con la Fase 2", "ok")} className="flex items-center gap-1.5 text-ink-400 transition-colors hover:text-ink-900">
+                <IcChat className="h-5 w-5" />
+                <span className="font-mono text-[12px] font-bold">{p.comments}</span>
+              </button>
+              <button onClick={() => ctx.toast("Link del post copiato negli appunti", "ok")} className="ml-auto font-mono text-[10.5px] font-bold uppercase tracking-wider text-pine-800 underline decoration-lime-500 decoration-2 underline-offset-4">
+                condividi
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ================= PROFILO ================= */
+const PRIVACY_FIELDS = [
+  { id: "pos", label: "Posizione approssimata visibile ai match", on: true },
+  { id: "sugg", label: "Profilo incluso nei suggerimenti IA", on: true },
+  { id: "salute", label: "Stato sanitario condiviso con i soli incontri accettati", on: true },
+  { id: "ricerca", label: "Dati anonimizzati per ricerca etologica (consenso esplicito)", on: false },
+];
+
+export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
+  const [privacy, setPrivacy] = useState(PRIVACY_FIELDS);
+  const [healthOpen, setHealthOpen] = useState<string | null>("fido");
+  const lvl = levelFor(ctx.zampe);
+
+  return (
+    <div className="space-y-5">
+      {/* intestazione */}
+      <section className="overflow-hidden rounded-md border-2 border-ink-900 bg-pine-800 shadow-hard">
+        <div className="flex items-center gap-3.5 p-4">
+          <span className="grid h-14 w-14 place-items-center rounded-sm bg-lime-400 font-display text-xl font-extrabold text-pine-950">MR</span>
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-2 font-display text-lg leading-tight font-extrabold text-paper-50">
+              {ME.name} <IcShieldSm className="h-4.5 w-4.5 text-lime-400" />
+            </p>
+            <p className="text-[12px] text-sage-300">{ME.city} · 2 cani</p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <Chip tone="lime">profilo verificato</Chip>
+              <Chip tone="pine">{ME.patente}</Chip>
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-pine-700 bg-pine-900 px-4 py-3">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-sage-300">Livello {lvl.idx + 1} · {lvl.name}</p>
+            <p className="font-mono text-[11px] font-bold text-lime-400">{ctx.zampe} zampe</p>
+          </div>
+          <div className="mt-2"><ProgressBar pct={lvl.pct} /></div>
+        </div>
+      </section>
+
+      {/* missioni */}
+      <section>
+        <h3 className="mb-2.5 font-display text-lg font-extrabold text-ink-900">Missioni della settimana</h3>
+        <div className="space-y-3">
+          {ctx.missions.map((m) => {
+            const complete = m.prog >= m.goal;
+            return (
+              <div key={m.id} className={`rounded-md border-2 p-3.5 shadow-hard-sm ${m.claimed ? "border-ink-900/20 bg-paper-100" : "border-ink-900 bg-card-50"}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-display text-[14.5px] leading-tight font-bold text-ink-900">{m.title}</p>
+                    <p className="text-[11.5px] text-ink-400">{m.desc}</p>
+                  </div>
+                  <span className="shrink-0 rounded-sm bg-lime-400/30 px-2 py-1 font-mono text-[10.5px] font-bold text-pine-800">+{m.zampe}</span>
+                </div>
+                <div className="mt-2.5 flex items-center gap-3">
+                  <div className="flex-1"><ProgressBar pct={(m.prog / m.goal) * 100} tone={complete ? "moss" : "lime"} /></div>
+                  <span className="font-mono text-[11px] font-bold text-ink-600">{m.prog}/{m.goal}</span>
+                  {complete && !m.claimed && (
+                    <button
+                      onClick={() => ctx.claimMission(m.id)}
+                      className="pop-in rounded-sm border-2 border-ink-900 bg-flame-500 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-paper-50 shadow-hard-sm transition-transform hover:-translate-y-0.5"
+                    >
+                      Riscuoti
+                    </button>
+                  )}
+                  {m.claimed && (
+                    <span className="flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-moss-600">
+                      <IconCheck className="h-3.5 w-3.5" /> fatta
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* badge */}
+      <section>
+        <h3 className="mb-2.5 font-display text-lg font-extrabold text-ink-900">Badge</h3>
+        <div className="grid grid-cols-3 gap-2.5">
+          {BADGES.map((b) => (
+            <div key={b.id} className={`rounded-md border-2 p-3 text-center transition-transform ${b.earned ? "border-ink-900 bg-card-50 shadow-hard-sm hover:-translate-y-0.5" : "border-dashed border-ink-900/25 bg-paper-100 opacity-70"}`}>
+              <span className={`mx-auto grid h-10 w-10 place-items-center rounded-sm ${b.earned ? TONES_LOCAL[b.tone] : "bg-ink-900/10 text-ink-400"}`}>
+                {b.earned ? <PawSolid className="h-5 w-5" /> : <IcLock className="h-4.5 w-4.5" />}
+              </span>
+              <p className="mt-2 font-display text-[11.5px] leading-tight font-bold text-ink-900">{b.name}</p>
+              <p className="mt-0.5 text-[9.5px] leading-tight text-ink-400">{b.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* cani */}
+      <section>
+        <h3 className="mb-2.5 font-display text-lg font-extrabold text-ink-900">I miei cani</h3>
+        <div className="space-y-3">
+          {MY_DOGS.map((d) => {
+            const open = healthOpen === d.id;
+            return (
+              <div key={d.id} className="overflow-hidden rounded-md border-2 border-ink-900 bg-card-50 shadow-hard-sm">
+                <button onClick={() => setHealthOpen(open ? null : d.id)} className="flex w-full items-center gap-3 p-3.5 text-left">
+                  <Avatar name={d.name} tone={d.tone} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-[15.5px] leading-tight font-bold text-ink-900">{d.name}</p>
+                    <p className="text-[11.5px] text-ink-400">{d.breed} · {d.age} · {d.sex} · {d.size}</p>
+                    <div className="mt-1 flex items-center gap-2">
+                      <EnergyPaws level={d.energy} className="h-3 w-3" />
+                      <Chip tone="moss">{d.temperament}</Chip>
+                    </div>
+                  </div>
+                  <IcChevR className={`h-4.5 w-4.5 text-ink-400 transition-transform ${open ? "rotate-90" : ""}`} />
+                </button>
+                {open && (
+                  <div className="pop-in border-t-2 border-dashed border-ink-900/15 bg-paper-100 p-3.5">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-flame-600">Cartella sanitaria · privata</p>
+                    <ul className="mt-2 space-y-1.5">
+                      {d.vaccines.map((v) => (
+                        <li key={v.name} className="flex items-center justify-between text-[12.5px]">
+                          <span className="flex items-center gap-1.5 font-semibold text-ink-900"><IconCheck className="h-3.5 w-3.5 text-moss-600" /> {v.name}</span>
+                          <span className="font-mono text-[11px] text-ink-400">{v.date}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 text-[11.5px] text-ink-600">{d.notes}</p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      {d.healthVerified && <Chip tone="lime">salute verificata dal veterinario</Chip>}
+                      <Chip>microchip {d.microchip}</Chip>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* privacy */}
+      <section className="rounded-md border-2 border-ink-900 bg-card-50 p-4 shadow-hard-sm">
+        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-flame-600">Centro privacy · GDPR artt. 7, 15–21</p>
+        <p className="mt-1 text-[12px] text-ink-400">Consenso granulare per campo, revocabile in un tocco. Dati sempre in regione UE.</p>
+        <div className="mt-3 space-y-3">
+          {privacy.map((f) => (
+            <div key={f.id} className="flex items-center justify-between gap-3">
+              <p className="text-[12.5px] font-semibold text-ink-900">{f.label}</p>
+              <Toggle on={f.on} onChange={(v) => setPrivacy((p) => p.map((x) => (x.id === f.id ? { ...x, on: v } : x)))} label={f.label} />
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 flex gap-2">
+          <button onClick={() => ctx.toast("Export richiesto: riceverai il file JSON via email (art. 20)", "ok")} className="flex-1 rounded-sm border-2 border-ink-900 bg-paper-50 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-900 transition-colors hover:bg-lime-400">
+            Esporta dati
+          </button>
+          <button onClick={() => ctx.toast("Demo: la cancellazione richiede la conferma a doppio fattore", "warn")} className="flex-1 rounded-sm border-2 border-ink-900 bg-paper-50 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-flame-600 transition-colors hover:bg-flame-500/10">
+            Diritto all'oblio
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+const TONES_LOCAL: Record<string, string> = {
+  lime: "bg-lime-400 text-pine-950", amber: "bg-amber-450 text-ink-900", flame: "bg-flame-500 text-paper-50",
+  moss: "bg-moss-500 text-paper-50", pine: "bg-pine-800 text-lime-400", sage: "bg-sage-200 text-pine-900",
+};
+
+/* ================= CHECKLIST BENESSERE → CHECK-IN ================= */
+export function ChecklistModal({ meetingId, ctx, onClose }: { meetingId: string | null; ctx: AppCtx; onClose: () => void }) {
+  const [checks, setChecks] = useState<boolean[]>(WELFARE_CHECKS.map(() => false));
+  const m = ctx.meetings.find((x) => x.id === meetingId);
+  const all = checks.every(Boolean);
+  const close = () => { setChecks(WELFARE_CHECKS.map(() => false)); onClose(); };
+
+  return (
+    <Modal open={!!meetingId} onClose={close} kicker="Welfare Engine · 5 libertà" title={m ? `Checklist per ${m.dog.name} × ${MY_DOGS.find((d) => d.id === m.myDogId)?.name}` : ""}>
+      <p className="text-[13px] leading-snug text-ink-600">
+        La checklist è <strong className="text-ink-900">obbligatoria prima di ogni check-in</strong> (FR-X03): garantisce che l'incontro parta nelle condizioni giuste per entrambi i cani.
+      </p>
+      <div className="mt-4 space-y-2">
+        {WELFARE_CHECKS.map((c, i) => (
+          <button
+            key={c}
+            onClick={() => setChecks((prev) => prev.map((v, j) => (j === i ? !v : v)))}
+            className={`flex w-full items-center gap-3 rounded-sm border-2 px-3.5 py-2.5 text-left transition-all ${
+              checks[i] ? "border-ink-900 bg-lime-400/25" : "border-ink-900/20 bg-paper-50 hover:border-ink-900/50"
+            }`}
+          >
+            <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-sm border-2 border-ink-900 ${checks[i] ? "bg-pine-800 text-lime-400" : "bg-card-50"}`}>
+              {checks[i] && <IconCheck className="h-4 w-4" />}
+            </span>
+            <span className={`text-[13px] leading-snug font-semibold ${checks[i] ? "text-ink-900" : "text-ink-600"}`}>{c}</span>
+          </button>
+        ))}
+      </div>
+      <button
+        disabled={!all}
+        onClick={() => { ctx.doCheckin(meetingId!); close(); }}
+        className={`mt-4 w-full rounded-sm border-2 py-3 font-mono text-[12px] font-bold uppercase tracking-wider transition-all ${
+          all ? "border-ink-900 bg-lime-400 text-ink-900 shadow-hard-sm hover:-translate-y-0.5" : "cursor-not-allowed border-ink-900/20 bg-paper-100 text-ink-400"
+        }`}
+      >
+        {all ? "Conferma e fai check-in (+50 zampe)" : `Mancano ${checks.filter((v) => !v).length} punti`}
+      </button>
+    </Modal>
+  );
+}
+
+/* ================= DOPPIA VALUTAZIONE → CHECK-OUT ================= */
+export function RatingModal({ meetingId, ctx, onClose }: { meetingId: string | null; ctx: AppCtx; onClose: () => void }) {
+  const [oStars, setOStars] = useState(0);
+  const [dStars, setDStars] = useState(0);
+  const [oTags, setOTags] = useState<string[]>([]);
+  const [dTags, setDTags] = useState<string[]>([]);
+  const [note, setNote] = useState("");
+  const m = ctx.meetings.find((x) => x.id === meetingId);
+
+  const reset = () => { setOStars(0); setDStars(0); setOTags([]); setDTags([]); setNote(""); };
+  const valid = oStars > 0 && dStars > 0;
+
+  const toggle = (list: string[], set: (v: string[]) => void, t: string) =>
+    set(list.includes(t) ? list.filter((x) => x !== t) : [...list, t]);
+
+  return (
+    <Modal open={!!meetingId} onClose={() => { reset(); onClose(); }} kicker="Check-out · FR-X01" title={m ? `Com'è andata con ${m.dog.name}?` : ""} wide>
+      <div className="space-y-5">
+        <div className="rounded-sm border-2 border-ink-900/15 bg-paper-100 p-3.5">
+          <p className="flex items-center gap-2 font-display text-[14px] font-bold text-ink-900">
+            <Avatar name={m?.owner.name ?? "?"} tone="pine" size="sm" /> {m?.owner.name} · proprietario
+          </p>
+          <div className="mt-2"><Stars value={oStars} onChange={setOStars} /></div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {RATING_TAGS_OWNER.map((t) => (
+              <button key={t} onClick={() => toggle(oTags, setOTags, t)} className={`rounded-sm border-2 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wide transition-colors ${oTags.includes(t) ? "border-ink-900 bg-pine-800 text-lime-400" : "border-ink-900/20 bg-card-50 text-ink-600 hover:border-ink-900/60"}`}>
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-sm border-2 border-ink-900/15 bg-paper-100 p-3.5">
+          <p className="flex items-center gap-2 font-display text-[14px] font-bold text-ink-900">
+            <Avatar name={m?.dog.name ?? "?"} tone={m?.dog.tone ?? "lime"} size="sm" /> {m?.dog.name} · cane
+          </p>
+          <div className="mt-2"><Stars value={dStars} onChange={setDStars} /></div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {RATING_TAGS_DOG.map((t) => (
+              <button key={t} onClick={() => toggle(dTags, setDTags, t)} className={`rounded-sm border-2 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wide transition-colors ${dTags.includes(t) ? "border-ink-900 bg-pine-800 text-lime-400" : "border-ink-900/20 bg-card-50 text-ink-600 hover:border-ink-900/60"}`}>
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <textarea
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={2}
+          placeholder="Nota facoltativa (moderata da IA + umana)…"
+          className="w-full rounded-sm border-2 border-ink-900/25 bg-card-50 px-3 py-2.5 text-[13.5px] text-ink-900 outline-none placeholder:text-ink-400 focus:border-ink-900"
+        />
+
+        <button
+          disabled={!valid}
+          onClick={() => { ctx.submitRating(meetingId!, oStars, dStars); reset(); onClose(); }}
+          className={`w-full rounded-sm border-2 py-3 font-mono text-[12px] font-bold uppercase tracking-wider transition-all ${
+            valid ? "border-ink-900 bg-pine-800 text-lime-400 shadow-hard-sm hover:-translate-y-0.5" : "cursor-not-allowed border-ink-900/20 bg-paper-100 text-ink-400"
+          }`}
+        >
+          {valid ? "Invia doppia valutazione (+60 zampe)" : "Valuta entrambi per continuare"}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+/* ================= SEGNALAZIONE ================= */
+export function ReportModal({ meetingId, ctx, onClose }: { meetingId: string | null; ctx: AppCtx; onClose: () => void }) {
+  const [cat, setCat] = useState<string | null>(null);
+  const [detail, setDetail] = useState("");
+  const m = ctx.meetings.find((x) => x.id === meetingId);
+
+  return (
+    <Modal open={!!meetingId} onClose={onClose} kicker="Sicurezza · FR-X02" title={m ? `Segnala l'incontro con ${m.owner.name}` : "Segnalazione"}>
+      <p className="text-[13px] leading-snug text-ink-600">
+        Tre tocchi e via: la segnalazione va al triage con <strong className="text-ink-900">SLA di 24 h</strong> e revisione sempre umana per i casi gravi.
+      </p>
+      <div className="mt-3.5 space-y-2">
+        {REPORT_CATS.map((c) => (
+          <button
+            key={c}
+            onClick={() => setCat(c)}
+            className={`flex w-full items-center justify-between rounded-sm border-2 px-3.5 py-2.5 text-left transition-colors ${
+              cat === c ? "border-ink-900 bg-flame-500/15" : "border-ink-900/20 bg-paper-50 hover:border-ink-900/50"
+            }`}
+          >
+            <span className={`text-[13px] font-semibold ${cat === c ? "text-flame-600" : "text-ink-900"}`}>{c}</span>
+            <span className={`h-3.5 w-3.5 rounded-full border-2 ${cat === c ? "border-flame-500 bg-flame-500" : "border-ink-900/30"}`} />
+          </button>
+        ))}
+      </div>
+      <textarea
+        value={detail}
+        onChange={(e) => setDetail(e.target.value)}
+        rows={2}
+        placeholder="Cosa è successo? (facoltativo, ma aiuta il triage IA)"
+        className="mt-3 w-full rounded-sm border-2 border-ink-900/25 bg-card-50 px-3 py-2.5 text-[13.5px] text-ink-900 outline-none placeholder:text-ink-400 focus:border-ink-900"
+      />
+      <button
+        disabled={!cat}
+        onClick={() => { ctx.submitReport(cat!); onClose(); }}
+        className={`mt-3.5 w-full rounded-sm border-2 py-3 font-mono text-[12px] font-bold uppercase tracking-wider transition-all ${
+          cat ? "border-ink-900 bg-flame-500 text-paper-50 shadow-hard-sm hover:-translate-y-0.5" : "cursor-not-allowed border-ink-900/20 bg-paper-100 text-ink-400"
+        }`}
+      >
+        Invia segnalazione
+      </button>
+    </Modal>
+  );
+}

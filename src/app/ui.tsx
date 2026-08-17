@@ -1,0 +1,291 @@
+import { useEffect, useState } from "react";
+import confetti from "canvas-confetti";
+import { PawSolid, IconCheck, IconMap, IconTrophy } from "../components/icons";
+import { TONES, type Tab, type Tone } from "./data";
+
+/* ---------- icone extra ---------- */
+type P = { className?: string };
+const base = (cls?: string) => ({
+  className: cls ?? "w-5 h-5", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+  strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const,
+});
+export const IcHome = ({ className }: P) => (
+  <svg {...base(className)}><path d="M4.5 11 12 4.5 19.5 11M6.5 9.8V19a1 1 0 0 0 1 1H10v-5h4v5h2.5a1 1 0 0 0 1-1V9.8" /></svg>
+);
+export const IcSpark = ({ className }: P) => (
+  <svg {...base(className)}><path d="M12 3.5c.6 3.9 2.6 5.9 6.5 6.5-3.9.6-5.9 2.6-6.5 6.5-.6-3.9-2.6-5.9-6.5-6.5 3.9-.6 5.9-2.6 6.5-6.5zM18.5 15.5c.3 1.8 1.2 2.7 3 3-1.8.3-2.7 1.2-3 3-.3-1.8-1.2-2.7-3-3 1.8-.3 2.7-1.2 3-3z" /></svg>
+);
+export const IcCal = ({ className }: P) => (
+  <svg {...base(className)}><rect x="4" y="5.5" width="16" height="15" rx="2" /><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5M8 14h2.5M13.5 14H16M8 17h2.5" /></svg>
+);
+export const IcUsers = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5M15.5 5.8a3.2 3.2 0 0 1 0 5.4M17.5 14.7c1.6.7 2.7 2.3 3 4.8" /></svg>
+);
+export const IcUser = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="12" cy="8.2" r="3.6" /><path d="M5 20c.8-3.8 3.4-5.8 7-5.8s6.2 2 7 5.8" /></svg>
+);
+export const IcBell = ({ className }: P) => (
+  <svg {...base(className)}><path d="M12 4a5.5 5.5 0 0 0-5.5 5.5c0 4-1.5 5.5-1.5 5.5h14s-1.5-1.5-1.5-5.5A5.5 5.5 0 0 0 12 4zM10 18.5a2 2 0 0 0 4 0M12 4V2.8" /></svg>
+);
+export const IcX = ({ className }: P) => (
+  <svg {...base(className)}><path d="m6 6 12 12M18 6 6 18" /></svg>
+);
+export const IcSend = ({ className }: P) => (
+  <svg {...base(className)}><path d="M20 4 4 10.5l6 2.5 2.5 6L20 4zM10 13l10-9" /></svg>
+);
+export const IcClock = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="12" cy="12" r="8.2" /><path d="M12 7.5V12l3 2" /></svg>
+);
+export const IcChat = ({ className }: P) => (
+  <svg {...base(className)}><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6c-.5.4-1.3.1-1.3-.6V6.5z" /></svg>
+);
+export const IcLock = ({ className }: P) => (
+  <svg {...base(className)}><rect x="5.5" y="10.5" width="13" height="9.5" rx="2" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></svg>
+);
+export const IcFlagSm = ({ className }: P) => (
+  <svg {...base(className)}><path d="M6 21V4M6 4.8c3.8-2 7 2 11 0v8c-4 2-7.2-2-11 0" /></svg>
+);
+export const IcChevR = ({ className }: P) => (
+  <svg {...base(className)}><path d="m9 5.5 6.5 6.5L9 18.5" /></svg>
+);
+export const IcPlus = ({ className }: P) => (
+  <svg {...base(className)}><path d="M12 5v14M5 12h14" /></svg>
+);
+export const IcShieldSm = ({ className }: P) => (
+  <svg {...base(className)}><path d="M12 3.2 5 5.8v5.4c0 4.4 2.9 7.6 7 9.6 4.1-2 7-5.2 7-9.6V5.8L12 3.2z" /><path d="m9.2 11.8 2 2 3.8-4" /></svg>
+);
+export const IcPin = IconMap;
+export const IcTrophySm = IconTrophy;
+
+/* ---------- primitivi ---------- */
+export function Avatar({ name, tone, size = "md", ring }: { name: string; tone: Tone; size?: "sm" | "md" | "lg"; ring?: boolean }) {
+  const s = size === "sm" ? "h-9 w-9 text-sm" : size === "lg" ? "h-14 w-14 text-xl" : "h-11 w-11 text-base";
+  return (
+    <span className={`relative grid shrink-0 place-items-center rounded-sm ${s} ${TONES[tone]} ${ring ? "ring-2 ring-ink-900" : ""} font-display font-extrabold`}>
+      {name[0]}
+      <PawSolid className="absolute bottom-0.5 right-0.5 h-3 w-3 opacity-40" />
+    </span>
+  );
+}
+
+export function Chip({ children, tone = "paper" }: { children: React.ReactNode; tone?: "paper" | "lime" | "amber" | "flame" | "moss" | "pine" }) {
+  const map = {
+    paper: "bg-paper-100 text-ink-600 border-ink-900/15",
+    lime: "bg-lime-400/25 text-pine-800 border-lime-500/50",
+    amber: "bg-amber-450/20 text-[#8a5a10] border-amber-450/50",
+    flame: "bg-flame-500/15 text-flame-600 border-flame-500/40",
+    moss: "bg-moss-500/15 text-moss-600 border-moss-500/40",
+    pine: "bg-pine-800 text-lime-400 border-pine-800",
+  };
+  return <span className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide ${map[tone]}`}>{children}</span>;
+}
+
+export function EnergyPaws({ level, className = "h-3.5 w-3.5" }: { level: number; className?: string }) {
+  return (
+    <span className="inline-flex items-center gap-0.5" title={`Energia ${level}/5`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <PawSolid key={i} className={`${className} ${i <= level ? "text-flame-500" : "text-ink-900/15"}`} />
+      ))}
+    </span>
+  );
+}
+
+export function ScoreRing({ score, size = 64 }: { score: number; size?: number }) {
+  const r = (size - 8) / 2;
+  const c = 2 * Math.PI * r;
+  const off = c * (1 - score / 100);
+  const color = score >= 85 ? "var(--color-lime-500)" : score >= 70 ? "var(--color-amber-450)" : "var(--color-flame-500)";
+  return (
+    <span className="relative inline-grid place-items-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(23,37,28,0.12)" strokeWidth="5" />
+        <circle
+          cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={off} className="ring-anim"
+          style={{ "--ring-c": `${c}`, "--ring-off": `${off}` } as React.CSSProperties}
+        />
+      </svg>
+      <span className="absolute font-display text-lg font-extrabold text-ink-900">{score}</span>
+    </span>
+  );
+}
+
+export function Stars({ value, onChange, size = "h-7 w-7" }: { value: number; onChange?: (v: number) => void; size?: string }) {
+  return (
+    <span className="inline-flex gap-1">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <button
+          key={i} type="button" disabled={!onChange} onClick={() => onChange?.(i)}
+          className={`${onChange ? "cursor-pointer transition-transform hover:-translate-y-0.5 active:scale-90" : "cursor-default"}`}
+          aria-label={`${i} stelle`}
+        >
+          <svg viewBox="0 0 24 24" className={`${size} ${i <= value ? "text-amber-450" : "text-ink-900/20"}`} fill={i <= value ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.6">
+            <path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.8L12 3.6z" strokeLinejoin="round" />
+          </svg>
+        </button>
+      ))}
+    </span>
+  );
+}
+
+export function ProgressBar({ pct, tone = "lime" }: { pct: number; tone?: "lime" | "amber" | "flame" | "moss" }) {
+  const map = { lime: "bg-lime-500", amber: "bg-amber-450", flame: "bg-flame-500", moss: "bg-moss-500" };
+  return (
+    <div className="h-[7px] overflow-hidden rounded-sm border border-ink-900/15 bg-paper-100">
+      <div className={`h-full rounded-sm ${map[tone]} transition-[width] duration-700 ease-out`} style={{ width: `${Math.min(100, pct)}%` }} />
+    </div>
+  );
+}
+
+export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label?: string }) {
+  return (
+    <button
+      type="button" onClick={() => onChange(!on)} aria-label={label}
+      className={`relative h-6 w-11 shrink-0 rounded-full border-2 border-ink-900 transition-colors ${on ? "bg-pine-800" : "bg-paper-100"}`}
+    >
+      <span className={`absolute top-[2px] h-4 w-4 rounded-full border-2 border-ink-900 bg-card-50 transition-all duration-200 ${on ? "left-[22px] bg-lime-400" : "left-[2px]"}`} />
+    </button>
+  );
+}
+
+/* ---------- modale ---------- */
+export function Modal({ open, onClose, title, kicker, children, wide }: {
+  open: boolean; onClose: () => void; title: string; kicker?: string; children: React.ReactNode; wide?: boolean;
+}) {
+  if (!open) return null;
+  return (
+    <div className="absolute inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal>
+      <button className="absolute inset-0 bg-pine-950/70 backdrop-blur-[2px]" onClick={onClose} aria-label="Chiudi" />
+      <div className={`pop-in relative m-0 max-h-[86%] w-full overflow-y-auto rounded-t-lg border-2 border-ink-900 bg-card-50 shadow-hard sm:m-4 sm:rounded-md ${wide ? "sm:max-w-lg" : "sm:max-w-md"}`}>
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b-2 border-ink-900/10 bg-card-50 px-5 py-4">
+          <div>
+            {kicker && <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-flame-600">{kicker}</p>}
+            <h3 className="font-display text-lg font-extrabold leading-tight text-ink-900">{title}</h3>
+          </div>
+          <button onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded-sm border-2 border-ink-900/20 text-ink-600 transition-colors hover:border-ink-900 hover:bg-paper-100">
+            <IcX className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="px-5 py-4">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- toast ---------- */
+export interface ToastItem { id: number; text: string; kind: "ok" | "warn" | "zampe" }
+export function Toasts({ items, dismiss }: { items: ToastItem[]; dismiss: (id: number) => void }) {
+  return (
+    <div className="pointer-events-none absolute inset-x-3 bottom-[5.2rem] z-[60] flex flex-col gap-2">
+      {items.map((t) => (
+        <button
+          key={t.id} onClick={() => dismiss(t.id)}
+          className={`toast-in pointer-events-auto flex items-center gap-2.5 rounded-sm border-2 border-ink-900 px-3.5 py-2.5 text-left shadow-hard-sm ${
+            t.kind === "zampe" ? "bg-lime-400 text-pine-950" : t.kind === "warn" ? "bg-flame-500 text-paper-50" : "bg-pine-800 text-paper-50"
+          }`}
+        >
+          {t.kind === "zampe" ? <PawSolid className="h-4.5 w-4.5 shrink-0" /> : t.kind === "warn" ? <IcFlagSm className="h-4 w-4 shrink-0" /> : <IconCheck className="h-4 w-4 shrink-0 text-lime-400" />}
+          <span className="text-[12.5px] font-semibold leading-snug">{t.text}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- tab bar ---------- */
+const TABS: { id: Tab; label: string; icon: React.ComponentType<P> }[] = [
+  { id: "home", label: "Cuccia", icon: IcHome },
+  { id: "match", label: "Match", icon: IcSpark },
+  { id: "incontri", label: "Incontri", icon: IcCal },
+  { id: "community", label: "Branco", icon: IcUsers },
+  { id: "profilo", label: "Profilo", icon: IcUser },
+];
+
+export function TabBar({ tab, setTab, badge }: { tab: Tab; setTab: (t: Tab) => void; badge: number }) {
+  return (
+    <nav className="relative z-40 border-t-2 border-ink-900 bg-card-50">
+      <div className="grid grid-cols-5">
+        {TABS.map((t) => {
+          const Ico = t.icon;
+          const active = tab === t.id;
+          return (
+            <button key={t.id} onClick={() => setTab(t.id)} className="group relative flex flex-col items-center gap-1 py-2.5" aria-label={t.label}>
+              <span className={`relative grid h-8 w-14 place-items-center rounded-sm transition-all duration-200 ${active ? "bg-pine-800 text-lime-400" : "text-ink-400 group-hover:text-ink-900 group-hover:-translate-y-0.5"}`}>
+                <Ico className="h-[19px] w-[19px]" />
+                {t.id === "incontri" && badge > 0 && (
+                  <span className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full border border-ink-900 bg-flame-500 px-1 font-mono text-[9px] font-bold text-paper-50">
+                    {badge}
+                  </span>
+                )}
+              </span>
+              <span className={`font-mono text-[9.5px] font-bold uppercase tracking-wider ${active ? "text-ink-900" : "text-ink-400"}`}>{t.label}</span>
+              {active && <span className="absolute bottom-0 h-[3px] w-8 rounded-full bg-lime-500" />}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+/* ---------- confetti ---------- */
+export function fireConfetti() {
+  const colors = ["#c8e94c", "#16382c", "#e9a13b", "#3f7158", "#f6f7ec"];
+  confetti({ particleCount: 70, spread: 75, origin: { y: 0.65 }, colors, scalar: 0.9 });
+  setTimeout(() => confetti({ particleCount: 40, spread: 100, origin: { y: 0.5, x: 0.3 }, colors, scalar: 0.8 }), 180);
+  setTimeout(() => confetti({ particleCount: 40, spread: 100, origin: { y: 0.5, x: 0.7 }, colors, scalar: 0.8 }), 320);
+}
+
+/* ---------- ticker ---------- */
+export function useTicker(on: boolean) {
+  const [, force] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    const t = window.setInterval(() => force((v) => v + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [on]);
+}
+
+export function elapsedLabel(from: number) {
+  const s = Math.max(0, Math.floor((Date.now() - from) / 1000));
+  const m = Math.floor(s / 60);
+  return `${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/* ---------- contesto app ---------- */
+import type { Dog, Group, Meeting, Mission, Notif, Post, Suggestion } from "./data";
+
+export interface AppCtx {
+  tab: Tab;
+  goto: (t: Tab) => void;
+  activeDog: Dog;
+  setDog: (id: string) => void;
+  zampe: number;
+  missions: Mission[];
+  bumpMission: (id: string) => void;
+  claimMission: (id: string) => void;
+  suggestions: Suggestion[];
+  propose: (s: Suggestion, slot: string) => void;
+  meetings: Meeting[];
+  openChecklist: (meetingId: string) => void;
+  openRating: (meetingId: string) => void;
+  openReport: (meetingId: string) => void;
+  doCheckin: (meetingId: string) => void;
+  submitRating: (meetingId: string, ownerStars: number, dogStars: number) => void;
+  submitReport: (cat: string) => void;
+  chatId: string | null;
+  openChat: (id: string | null) => void;
+  sendChat: (text: string) => void;
+  notifs: Notif[];
+  unread: number;
+  notifsOpen: boolean;
+  toggleNotifs: () => void;
+  readNotifs: () => void;
+  toast: (text: string, kind?: ToastItem["kind"]) => void;
+  feed: Post[];
+  toggleLike: (id: string) => void;
+  groups: Group[];
+  toggleGroup: (id: string) => void;
+  rsvps: Record<string, boolean>;
+  toggleRsvp: (id: string) => void;
+}

@@ -1,54 +1,291 @@
-import Cover from "./components/Cover";
-import { SidebarDesktop, SidebarMobile } from "./components/Sidebar";
-import { Audience, Sommario, Visione } from "./components/SectionsA";
-import { CasiUso, Funzionali, NonFunzionali } from "./components/SectionsB";
-import { Appendici, Architettura, DocFooter, Iterazione, Roadmap, Successo } from "./components/SectionsC";
-import { useRevealObserver, useScrollProgress } from "./lib/hooks";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  CERTIFIED_PLACE, CHAT_REPLIES, GROUPS, INITIAL_MEETINGS, ME, MISSIONS, MY_DOGS, NOTIF_SEED, POSTS,
+  SUGGESTIONS, type Group, type Meeting, type Mission, type Notif, type Post, type Suggestion, type Tab,
+} from "./app/data";
+import type { AppCtx, ToastItem } from "./app/ui";
+import { TabBar, Toasts, fireConfetti } from "./app/ui";
+import { HomeScreen, MatchScreen, ChatDrawer } from "./app/screens-a";
+import { MeetScreen, CommunityScreen, ProfileScreen, ChecklistModal, RatingModal, ReportModal } from "./app/screens-b";
+import { PawSolid } from "./components/icons";
+import { IcBell } from "./app/ui";
 
-function TopProgress() {
-  const p = useScrollProgress();
-  return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[3.5px]">
-      <div className="h-full bg-lime-400 transition-[width] duration-150 ease-out" style={{ width: `${p * 100}%`, boxShadow: "0 0 8px rgba(200,233,76,0.8)" }} />
-    </div>
-  );
-}
+const TITLES: Record<Tab, { t: string; s: string }> = {
+  home: { t: "Cuccia", s: "La base operativa del branco" },
+  match: { t: "Match IA", s: "Compagni compatibili, spiegati" },
+  incontri: { t: "Incontri", s: "Pianifica, gioca, valuta" },
+  community: { t: "Il Branco", s: "Community, gruppi ed eventi" },
+  profilo: { t: "Profilo", s: "Martina · 2 cani · GDPR-ready" },
+};
+
+const FLOATS = [
+  { t: "12%", l: "6%", s: "w-12", r: "-20deg", d: "0s" },
+  { t: "38%", l: "3%", s: "w-8", r: "16deg", d: "1.4s" },
+  { t: "70%", l: "8%", s: "w-10", r: "8deg", d: "0.7s" },
+  { t: "20%", l: "88%", s: "w-14", r: "14deg", d: "0.3s" },
+  { t: "55%", l: "91%", s: "w-9", r: "-12deg", d: "1.9s" },
+  { t: "82%", l: "85%", s: "w-7", r: "24deg", d: "1.1s" },
+];
 
 export default function App() {
-  useRevealObserver();
-  return (
-    <div className="min-h-screen bg-pine-950">
-      <div className="noise-overlay" aria-hidden />
-      <TopProgress />
-      <Cover />
+  const [tab, setTab] = useState<Tab>("home");
+  const [activeDogId, setActiveDogId] = useState("fido");
+  const [zampe, setZampe] = useState(ME.zampeIniziali);
+  const [missions, setMissions] = useState<Mission[]>(MISSIONS);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>(SUGGESTIONS);
+  const [meetings, setMeetings] = useState<Meeting[]>(INITIAL_MEETINGS);
+  const [feed, setFeed] = useState<Post[]>(POSTS);
+  const [groups, setGroups] = useState<Group[]>(GROUPS);
+  const [rsvps, setRsvps] = useState<Record<string, boolean>>({});
+  const [notifs, setNotifs] = useState<Notif[]>(NOTIF_SEED);
+  const [notifsOpen, setNotifsOpen] = useState(false);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [modal, setModal] = useState<{ checklist: string | null; rating: string | null; report: string | null }>({ checklist: null, rating: null, report: null });
+  const replyIdx = useRef(0);
+  const toastId = useRef(0);
 
-      <div className="relative mx-auto flex w-full max-w-[90rem] items-stretch">
-        <div className="hidden w-[300px] shrink-0 lg:block">
-          <SidebarDesktop />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="lg:hidden">
-            <SidebarMobile />
+  const activeDog = MY_DOGS.find((d) => d.id === activeDogId)!;
+
+  /* ---------- toast & notifiche ---------- */
+  const toast = useCallback((text: string, kind: ToastItem["kind"] = "ok") => {
+    const id = ++toastId.current;
+    setToasts((t) => [...t.slice(-2), { id, text, kind }]);
+    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3600);
+  }, []);
+
+  const pushNotif = useCallback((text: string, ntab: Tab) => {
+    setNotifs((n) => [{ id: `n-${Date.now()}`, text, time: "adesso", tab: ntab }, ...n]);
+  }, []);
+
+  /* ---------- gamification ---------- */
+  const addZampe = useCallback((n: number) => setZampe((z) => z + n), []);
+  const bumpMission = useCallback((id: string) => {
+    setMissions((ms) => ms.map((m) => (m.id === id && !m.claimed ? { ...m, prog: Math.min(m.goal, m.prog + 1) } : m)));
+  }, []);
+  const claimMission = (id: string) => {
+    const m = missions.find((x) => x.id === id);
+    if (!m || m.claimed || m.prog < m.goal) return;
+    setMissions((ms) => ms.map((x) => (x.id === id ? { ...x, claimed: true } : x)));
+    addZampe(m.zampe);
+    fireConfetti();
+    toast(`Missione completata! +${m.zampe} Zampe`, "zampe");
+  };
+
+  /* ---------- matching → proposta → conferma simulata ---------- */
+  const propose = (s: Suggestion, slot: string) => {
+    setSuggestions((prev) => prev.map((x) => (x.id === s.id ? { ...x, requested: true } : x)));
+    const [d, t] = slot.split(" · ");
+    const id = `m-${Date.now()}`;
+    const nm: Meeting = {
+      id, myDogId: activeDogId, dog: s.dog, owner: s.owner, place: CERTIFIED_PLACE,
+      dateLabel: d, time: t, status: "pending",
+      chat: [],
+    };
+    setMeetings((prev) => [nm, ...prev]);
+    toast(`Richiesta inviata a ${s.owner.name} · ${slot}`);
+    window.setTimeout(() => {
+      setMeetings((prev) =>
+        prev.map((x) =>
+          x.id === id
+            ? {
+                ...x, status: "confirmed",
+                chat: [{ id: `c-${id}`, from: "them" as const, text: `Perfetto, confermato per ${d} alle ${t}! Non vediamo l'ora.`, time: "adesso" }],
+              }
+            : x
+        )
+      );
+      pushNotif(`${s.owner.name} ha accettato: ${s.dog.name} × ${activeDog.name}, ${slot} al ${CERTIFIED_PLACE.name}.`, "incontri");
+      toast(`${s.owner.name} ha accettato l'incontro!`, "ok");
+    }, 2400);
+  };
+
+  /* ---------- check-in / valutazione / segnalazione ---------- */
+  const doCheckin = (meetingId: string) => {
+    setMeetings((prev) => prev.map((m) => (m.id === meetingId ? { ...m, checkedIn: true, checklistDone: true, checkInAt: Date.now() } : m)));
+    addZampe(50);
+    toast("Check-in registrato · +50 Zampe", "zampe");
+  };
+
+  const submitRating = (meetingId: string, ownerStars: number, dogStars: number) => {
+    setMeetings((prev) =>
+      prev.map((m) =>
+        m.id === meetingId
+          ? { ...m, rated: true, status: "done" as const, past: true, ratingOwner: ownerStars, ratingDog: dogStars }
+          : m
+      )
+    );
+    addZampe(60);
+    bumpMission("m1");
+    bumpMission("m2");
+    fireConfetti();
+    toast("Doppia valutazione inviata · +60 Zampe", "zampe");
+  };
+
+  const submitReport = (cat: string) => {
+    toast(`Segnalazione «${cat}» inviata · triage entro 24 h`, "warn");
+    pushNotif("La tua segnalazione è in coda di moderazione: esito entro 24 h.", "incontri");
+  };
+
+  /* ---------- chat ---------- */
+  const sendChat = (text: string) => {
+    if (!chatId) return;
+    const mid = chatId;
+    setMeetings((prev) =>
+      prev.map((m) => (m.id === mid ? { ...m, chat: [...m.chat, { id: `msg-${Date.now()}`, from: "me" as const, text, time: "adesso" }] } : m))
+    );
+    const reply = CHAT_REPLIES[replyIdx.current % CHAT_REPLIES.length];
+    replyIdx.current++;
+    window.setTimeout(() => {
+      setMeetings((prev) =>
+        prev.map((m) => (m.id === mid ? { ...m, chat: [...m.chat, { id: `msg-r-${Date.now()}`, from: "them" as const, text: reply, time: "adesso" }] } : m))
+      );
+    }, 1100);
+  };
+
+  /* ---------- community ---------- */
+  const toggleLike = (id: string) => setFeed((f) => f.map((p) => (p.id === id ? { ...p, liked: !p.liked } : p)));
+  const toggleGroup = (id: string) => setGroups((g) => g.map((x) => (x.id === id ? { ...x, joined: !x.joined } : x)));
+  const toggleRsvp = (id: string) => {
+    setRsvps((r) => {
+      const next = { ...r, [id]: !r[id] };
+      toast(next[id] ? "RSVP registrato: sei della camminata!" : "RSVP annullato", next[id] ? "ok" : "warn");
+      return next;
+    });
+  };
+
+  /* ---------- ctx ---------- */
+  const ctx: AppCtx = {
+    tab, goto: (t) => { setTab(t); setNotifsOpen(false); },
+    activeDog, setDog: setActiveDogId,
+    zampe, missions, bumpMission, claimMission,
+    suggestions, propose, meetings,
+    openChecklist: (id) => setModal({ checklist: id, rating: null, report: null }),
+    openRating: (id) => setModal({ checklist: null, rating: id, report: null }),
+    openReport: (id) => setModal({ checklist: null, rating: null, report: id }),
+    doCheckin, submitRating, submitReport,
+    chatId, openChat: setChatId, sendChat,
+    notifs, unread: notifs.filter((n) => !n.read).length,
+    notifsOpen,
+    toggleNotifs: () => setNotifsOpen((v) => !v),
+    readNotifs: () => setNotifs((n) => n.map((x) => ({ ...x, read: true }))),
+    toast,
+    feed, toggleLike, groups, toggleGroup, rsvps, toggleRsvp,
+  };
+
+  const badge = meetings.filter((m) => !m.past).length;
+  const [clock, setClock] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setInterval(() => setClock(new Date()), 30000);
+    return () => window.clearInterval(t);
+  }, []);
+  const hhmm = `${String(clock.getHours()).padStart(2, "0")}:${String(clock.getMinutes()).padStart(2, "0")}`;
+
+  return (
+    <div className="relative min-h-dvh overflow-hidden bg-pine-950">
+      <div className="noise-overlay" aria-hidden />
+
+      {/* ambiente desktop */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 hidden lg:block">
+        <div className="absolute -top-48 -left-48 h-[40rem] w-[40rem] rounded-full bg-lime-400/10 blur-3xl" />
+        <div className="absolute -right-40 top-1/3 h-[32rem] w-[32rem] rounded-full bg-moss-600/25 blur-3xl" />
+        {FLOATS.map((p, i) => (
+          <span key={i} className={`anim-floaty absolute text-lime-400/12 ${p.s}`} style={{ top: p.t, left: p.l, animationDelay: p.d, "--rot": p.r } as React.CSSProperties}>
+            <PawSolid className="w-full" />
+          </span>
+        ))}
+        <p className="absolute bottom-6 left-8 font-mono text-[11px] uppercase tracking-[0.24em] text-sage-300/70">
+          PawConnect · demo interattiva del PRD v2.0
+        </p>
+        <p className="absolute right-8 bottom-6 font-mono text-[11px] uppercase tracking-[0.24em] text-sage-300/70">
+          dati simulati · build Moonshot
+        </p>
+      </div>
+
+      {/* cornice telefono */}
+      <div className="relative z-10 flex min-h-dvh items-center justify-center lg:py-6">
+        <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-paper-50 shadow-[0_0_0_1px_rgba(200,233,76,0.15)] lg:h-[min(880px,94dvh)] lg:w-[420px] lg:rounded-[2.4rem] lg:border-[6px] lg:border-pine-900 lg:shadow-[16px_16px_0_0_rgba(0,0,0,0.45)]">
+
+          {/* status bar */}
+          <div className="flex items-center justify-between border-b border-ink-900/10 bg-card-50 px-5 pt-2.5 pb-1.5">
+            <span className="font-mono text-[11px] font-bold text-ink-900">{hhmm}</span>
+            <span className="flex items-center gap-1.5">
+              <svg viewBox="0 0 16 12" className="h-3 w-4 text-ink-900" fill="currentColor" aria-hidden>
+                <rect x="0" y="7" width="3" height="5" rx="0.5" /><rect x="4.5" y="4.5" width="3" height="7.5" rx="0.5" /><rect x="9" y="2" width="3" height="10" rx="0.5" /><rect x="13" y="0" width="3" height="12" rx="0.5" opacity="0.35" />
+              </svg>
+              <svg viewBox="0 0 24 12" className="h-3 w-6 text-ink-900" aria-hidden>
+                <rect x="0.5" y="0.5" width="20" height="11" rx="2.5" fill="none" stroke="currentColor" />
+                <rect x="2.5" y="2.5" width="13" height="7" rx="1" fill="currentColor" />
+                <rect x="21.5" y="3.5" width="2" height="5" rx="1" fill="currentColor" />
+              </svg>
+              <span className="rounded-sm bg-pine-800 px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider text-lime-400">demo</span>
+            </span>
           </div>
 
-          <main className="dot-grid bg-paper-50">
-            <div className="paw-grid">
-              <div className="mx-auto max-w-5xl px-5 pb-4 md:px-10">
-                <Sommario />
-                <Visione />
-                <Audience />
-                <Funzionali />
-                <NonFunzionali />
-                <CasiUso />
-                <Architettura />
-                <Iterazione />
-                <Successo />
-                <Roadmap />
-                <Appendici />
-                <DocFooter />
+          {/* header app */}
+          <header className="relative z-40 border-b-2 border-ink-900 bg-paper-50/95 backdrop-blur">
+            <div className="flex items-center justify-between gap-3 px-4 py-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-sm bg-pine-800 text-lime-400">
+                  <PawSolid className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <h1 className="truncate font-display text-lg leading-tight font-extrabold text-ink-900">{TITLES[tab].t}</h1>
+                  <p className="truncate text-[10.5px] text-ink-400">{TITLES[tab].s}</p>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <span key={zampe} className="pop-in flex items-center gap-1.5 rounded-sm border-2 border-ink-900 bg-lime-400 px-2.5 py-1.5 shadow-hard-sm">
+                  <PawSolid className="h-3.5 w-3.5 text-pine-950" />
+                  <span className="font-mono text-[12px] font-bold text-pine-950">{zampe}</span>
+                </span>
+                <button
+                  onClick={() => { ctx.toggleNotifs(); if (!notifsOpen) ctx.readNotifs(); }}
+                  className="relative grid h-9 w-9 place-items-center rounded-sm border-2 border-ink-900/25 bg-card-50 text-ink-900 transition-colors hover:border-ink-900"
+                  aria-label="Notifiche"
+                >
+                  <IcBell className="h-4.5 w-4.5" />
+                  {ctx.unread > 0 && <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-flame-500 pulse-dot" />}
+                </button>
               </div>
             </div>
-          </main>
+
+            {/* pannello notifiche */}
+            {notifsOpen && (
+              <div className="pop-in absolute inset-x-3 top-full z-50 mt-2 overflow-hidden rounded-md border-2 border-ink-900 bg-card-50 shadow-hard">
+                <p className="border-b-2 border-ink-900/10 bg-paper-100 px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-ink-400">Notifiche</p>
+                <div className="max-h-64 divide-y divide-ink-900/10 overflow-y-auto">
+                  {notifs.map((n) => (
+                    <button key={n.id} onClick={() => ctx.goto(n.tab)} className="flex w-full items-start gap-2.5 px-3.5 py-3 text-left transition-colors hover:bg-lime-400/15">
+                      <PawSolid className="mt-0.5 h-4 w-4 shrink-0 text-flame-500" />
+                      <span className="min-w-0">
+                        <span className="block text-[12.5px] leading-snug font-semibold text-ink-900">{n.text}</span>
+                        <span className="font-mono text-[10px] text-ink-400">{n.time}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </header>
+
+          {/* contenuto */}
+          <div key={tab} className="screen-in dot-grid flex-1 overflow-y-auto px-4 py-4 pb-6 no-scrollbar">
+            {tab === "home" && <HomeScreen ctx={ctx} />}
+            {tab === "match" && <MatchScreen ctx={ctx} />}
+            {tab === "incontri" && <MeetScreen ctx={ctx} />}
+            {tab === "community" && <CommunityScreen ctx={ctx} />}
+            {tab === "profilo" && <ProfileScreen ctx={ctx} />}
+          </div>
+
+          <TabBar tab={tab} setTab={(t) => { setTab(t); setNotifsOpen(false); }} badge={badge} />
+
+          {/* overlay */}
+          <Toasts items={toasts} dismiss={(id) => setToasts((t) => t.filter((x) => x.id !== id))} />
+          <ChatDrawer ctx={ctx} />
+          <ChecklistModal meetingId={modal.checklist} ctx={ctx} onClose={() => setModal((m) => ({ ...m, checklist: null }))} />
+          <RatingModal meetingId={modal.rating} ctx={ctx} onClose={() => setModal((m) => ({ ...m, rating: null }))} />
+          <ReportModal meetingId={modal.report} ctx={ctx} onClose={() => setModal((m) => ({ ...m, report: null }))} />
         </div>
       </div>
     </div>
