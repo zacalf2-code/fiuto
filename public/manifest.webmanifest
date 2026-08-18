@@ -1,0 +1,17 @@
+{
+  "name": "Fiuto — Socializzazione canina sicura",
+  "short_name": "Fiuto",
+  "description": "Il branco del tuo quartiere: matching IA, radar di quartiere, incontri sicuri e benessere animale. GDPR by design.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b2018",
+  "theme_color": "#0b2018",
+  "lang": "it",
+  "categories": ["lifestyle", "social", "pets"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
