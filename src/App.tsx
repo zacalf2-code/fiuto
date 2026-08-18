@@ -6,7 +6,7 @@ import {
   type Notif, type Partner, type Post, type Suggestion, type Tab, type User,
 } from "./app/data";
 import type { AppCtx, ToastItem } from "./app/ui";
-import { IcMoon, IcSun, TabBar, Toasts, fireConfetti } from "./app/ui";
+import { IcMoon, IcSun, OverlayHostCtx, TabBar, Toasts, fireConfetti } from "./app/ui";
 import { HomeScreen, MatchScreen, ChatDrawer } from "./app/screens-a";
 import { MeetScreen, ProfileScreen, ChecklistModal, RatingModal, ReportModal } from "./app/screens-b";
 import { CommunityHub, WhatsNewSheet } from "./app/screens-c";
@@ -147,6 +147,9 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
   const [dark, setDark] = useState(() => {
     try { return localStorage.getItem("paw-theme") === "dark"; } catch { return false; }
   });
+
+  /* host per i portali delle modali (vive nella cornice, fuori dallo scroll) */
+  const [overlayHost, setOverlayHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     try { localStorage.setItem("paw-theme", dark ? "dark" : "light"); } catch { /* no storage */ }
   }, [dark]);
@@ -468,7 +471,11 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
 
       {/* cornice telefono */}
       <div className="relative z-10 flex min-h-dvh items-center justify-center lg:py-6">
+        <OverlayHostCtx.Provider value={overlayHost}>
         <div className={`relative flex h-dvh w-full flex-col overflow-hidden bg-paper-50 shadow-[0_0_0_1px_rgba(200,233,76,0.15)] lg:h-[min(880px,94dvh)] lg:w-[420px] lg:rounded-[2.4rem] lg:border-[6px] lg:border-pine-900 lg:shadow-[16px_16px_0_0_rgba(0,0,0,0.45)] ${dark ? "theme-dark" : ""}`}>
+
+          {/* host dei portali (modali/toast/overlay): fuori dal flusso scorrevole */}
+          <div ref={setOverlayHost} />
 
           {/* status bar */}
           <div className="flex items-center justify-between border-b border-ink-900/10 bg-card-50 px-5 pt-2.5 pb-1.5">
@@ -576,6 +583,7 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
           )}
           {radarOpen && <RadarScreen ctx={ctx} onClose={() => setRadarOpen(false)} />}
         </div>
+        </OverlayHostCtx.Provider>
       </div>
     </div>
   );

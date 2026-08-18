@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import confetti from "canvas-confetti";
 import { PawSolid, IconCheck, IconMap, IconTrophy } from "../components/icons";
 import { TONES, type Tab, type Tone } from "./data";
@@ -222,12 +223,20 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
   );
 }
 
+/* ---------- portale overlay ----------
+   Le modali devono vivere FUORI dal contenitore scorrevole (che ha un transform
+   e diventerebbe il loro containing block, piazzandole in cima alla pagina
+   quando si è scrollato). Le ancoriamo a un host in cima alla gerarchia. */
+export const OverlayHostCtx = createContext<HTMLElement | null>(null);
+export const useOverlayHost = () => useContext(OverlayHostCtx);
+
 /* ---------- modale ---------- */
 export function Modal({ open, onClose, title, kicker, children, wide }: {
   open: boolean; onClose: () => void; title: string; kicker?: string; children: React.ReactNode; wide?: boolean;
 }) {
+  const host = useOverlayHost();
   if (!open) return null;
-  return (
+  const body = (
     <div className="absolute inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal>
       <button className="absolute inset-0 bg-pine-950/70 backdrop-blur-[2px]" onClick={onClose} aria-label="Chiudi" />
       <div className={`pop-in relative m-0 max-h-[86%] w-full overflow-y-auto rounded-t-lg border-2 border-ink-900 bg-card-50 shadow-hard sm:m-4 sm:rounded-md ${wide ? "sm:max-w-lg" : "sm:max-w-md"}`}>
@@ -244,6 +253,7 @@ export function Modal({ open, onClose, title, kicker, children, wide }: {
       </div>
     </div>
   );
+  return host ? createPortal(body, host) : body;
 }
 
 /* ---------- toast ---------- */
