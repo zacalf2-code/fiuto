@@ -12,6 +12,7 @@ import { MeetScreen, ProfileScreen, ChecklistModal, RatingModal, ReportModal } f
 import { CommunityHub, WhatsNewSheet } from "./app/screens-c";
 import { RadarScreen } from "./app/screens-d";
 import { AuthScreen, DogOnboarding } from "./app/screens-f";
+import Splash from "./app/Splash";
 import { PawSolid, IconBone, IconHeartPaw } from "./components/icons";
 import { IcBell, TAB_META } from "./app/ui";
 
@@ -82,7 +83,7 @@ const FLOATS: { t: string; l: string; s: string; r: string; d: string; c: string
   { t: "88%", l: "12%", s: "w-8", r: "18deg", d: "0.9s", c: "text-sky-450/20", k: "paw" },
 ];
 
-export default function App() {
+function Gate() {
   const [users, setUsers] = usePersisted<User[]>("paw-users", []);
   const [sessionId, setSessionId] = usePersisted<string | null>("paw-session", null);
   const user = users.find((u) => u.id === sessionId) ?? null;
@@ -587,4 +588,11 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
       </div>
     </div>
   );
+}
+
+/* ---------- apertura: splash «il tartufo» → poi login/app ---------- */
+export default function App() {
+  const [entered, setEntered] = useState(false);
+  if (!entered) return <Splash onEnter={() => setEntered(true)} />;
+  return <Gate />;
 }
