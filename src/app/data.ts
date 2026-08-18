@@ -355,11 +355,11 @@ export const REMATCH: Suggestion[] = [
 ];
 
 export const WHATS_NEW: { title: string; desc: string; tone: Tone }[] = [
-  { title: "Classifiche di quartiere", desc: "Opt-in, mensili, basate solo su attività di benessere (FR-G04).", tone: "amber" },
-  { title: "Premi Partner", desc: "Trasforma le Zampe in sconti reali: 6 partner già attivi in Isola.", tone: "lime" },
-  { title: "Eventi di gruppo", desc: "Raduni con RSVP, capienza e luoghi certificati. Puoi anche organizzarne uno.", tone: "sky" },
-  { title: "Matching v2 · collaborative", desc: "Il branco consiglia: suggerimenti dai proprietari affini a te.", tone: "flame" },
-  { title: "Registro consensi", desc: "Log immutabile delle tue scelte privacy, DSAR self-service.", tone: "moss" },
+  { title: "Collare smart · wearable", desc: "Passi, sonno e battito in tempo reale. Conforme ETSI EN 303 645 e GDPR.", tone: "lime" },
+  { title: "Telemedicina partner", desc: "Prenota video-consulti con veterinari ed etologi certificati, in app.", tone: "moss" },
+  { title: "Matching v3 · AI Act", desc: "Ogni punteggio è spiegabile: pesi trasparenti e diritto di contestare.", tone: "flame" },
+  { title: "Data lake di ricerca", desc: "Dati anonimizzati per la ricerca etologica con università UE, solo col tuo consenso.", tone: "sky" },
+  { title: "PetMeet per i Comuni", desc: "Gestione white-label delle aree cani pubbliche e report di benessere.", tone: "amber" },
 ];
 
 export const SEASON = {
@@ -423,3 +423,29 @@ export const DOG_PHOTOS: Record<string, string> = {
   rocky: U("photo-1558788353-f76d92427f16"),  // Pastore Australiano
   peggy: U("photo-1517849845537-4d257902454a"),// Carlino
 };
+
+/* ================= FASE 3 · ECOSISTEMA ================= */
+
+export interface Vet { id: string; name: string; role: string; spec: string; rating: number; fee: string; tone: Tone; next: string }
+export const VETS: Vet[] = [
+  { id: "v1", name: "Dott.ssa Elena Riva", role: "Veterinaria", spec: "Medicina preventiva · vaccinazioni", rating: 4.9, fee: "25 €", tone: "moss", next: "Oggi · 17:30" },
+  { id: "v2", name: "Dott. Paolo Rinaldi", role: "Etologo", spec: "Comportamento · ansia e reattività", rating: 4.8, fee: "35 €", tone: "amber", next: "Domani · 10:00" },
+  { id: "v3", name: "Dott.ssa Sara Colombo", role: "Veterinaria", spec: "Nutrizione · piani alimentari", rating: 4.7, fee: "25 €", tone: "sky", next: "Giovedì · 15:00" },
+  { id: "v4", name: "Marco Esposito", role: "Educatore cinofilo", spec: "Educazione base · cuccioli", rating: 4.8, fee: "30 €", tone: "flame", next: "Sabato · 11:30" },
+];
+export const CONSULT_TYPES = ["Video-consulto 20 min", "Visita in studio", "Chat prioritaria 48 h"];
+
+export const AIACT_FACTORS = [
+  { label: "Profilo etologico (energia, taglia, temperamento)", weight: 34 },
+  { label: "Storico incontri e feedback reciproci", weight: 26 },
+  { label: "Logistica (orari, distanza, luoghi certificati)", weight: 22 },
+  { label: "Segnali multimodali (foto, attività wearable)", weight: 12 },
+  { label: "Vincoli di sicurezza e benessere (hard rules)", weight: 6 },
+];
+
+export const WEARABLE_METRICS = [
+  { id: "steps", label: "Passi", unit: "", goal: 8000, tone: "lime" as Tone },
+  { id: "sleep", label: "Sonno", unit: "h", goal: 12, tone: "sky" as Tone },
+  { id: "kcal", label: "Kcal", unit: "", goal: 900, tone: "amber" as Tone },
+  { id: "play", label: "Gioco", unit: "min", goal: 60, tone: "flame" as Tone },
+];

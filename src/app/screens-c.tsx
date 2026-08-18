@@ -295,11 +295,11 @@ export function WhatsNewSheet({ onClose }: { onClose: () => void }) {
       <div className="drawer-up relative max-h-[88%] overflow-y-auto rounded-t-lg border-2 border-b-0 border-ink-900 bg-card-50 no-scrollbar">
         <div className="grad-sunset relative overflow-hidden px-5 pt-5 pb-4">
           <PawSolid className="anim-drift absolute -top-2 right-4 h-14 w-14 text-milk/25" />
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-pine-950">Branco Beta · v2.0</p>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-pine-950">Ecosistema · v3.0</p>
           <h2 className="mt-1 font-display text-[1.7rem] leading-tight font-extrabold text-pine-950">
-            Benvenuta nella Fase 2!
+            Benvenuti nella Fase 3!
           </h2>
-          <p className="mt-1 text-[12.5px] font-semibold text-pine-950/75">Live nei 5 mercati di lancio: IT · DE · FR · ES · NL</p>
+          <p className="mt-1 text-[12.5px] font-semibold text-pine-950/75">Wearable · telemedicina · AI Act · espansione UE</p>
         </div>
         <div className="space-y-2.5 p-5">
           {WHATS_NEW.map((w, i) => (

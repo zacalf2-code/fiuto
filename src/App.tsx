@@ -161,7 +161,7 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
   const [consentLog, setConsentLog] = usePersisted<LogEntry[]>(K("consent-log"), CONSENT_LOG_SEED);
   const [unlocked, setUnlocked] = usePersisted<string[]>(K("unlocked"), []);
   const [whatsNew, setWhatsNew] = useState(() => {
-    try { return localStorage.getItem("paw-w2-seen") !== "1"; } catch { return true; }
+    try { return localStorage.getItem("paw-w3-seen") !== "1"; } catch { return true; }
   });
 
   const nowLabel = () => new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
@@ -462,7 +462,7 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
           PetMeet · la socializzazione canina, sicura
         </p>
         <p className="absolute right-8 bottom-6 font-mono text-[11px] uppercase tracking-[0.24em] text-sage-300/70">
-          build Moonshot · Fase 2 «Branco» · 5 mercati UE
+          build Moonshot · Fase 3 «Ecosistema» · wearable · telemedicina · AI Act
         </p>
       </div>
 
@@ -482,7 +482,7 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
                 <rect x="2.5" y="2.5" width="13" height="7" rx="1" fill="currentColor" />
                 <rect x="21.5" y="3.5" width="2" height="5" rx="1" fill="currentColor" />
               </svg>
-              <span className="rounded-sm bg-pine-800 px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider text-lime-400">fase 2 · beta</span>
+              <span className="rounded-sm bg-pine-800 px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider text-lime-400">fase 3 · ecosistema</span>
             </span>
           </div>
 
@@ -570,7 +570,7 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
             <WhatsNewSheet
               onClose={() => {
                 setWhatsNew(false);
-                try { localStorage.setItem("paw-w2-seen", "1"); } catch { /* no storage */ }
+                try { localStorage.setItem("paw-w3-seen", "1"); } catch { /* no storage */ }
               }}
             />
           )}

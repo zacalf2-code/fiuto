@@ -4,6 +4,7 @@ import {
   levelFor, type Dog, type Meeting, type Partner,
 } from "./data";
 import { ConfirmModal, DogModal, ProfileEditModal } from "./screens-f";
+import { EcosystemSection } from "./screens-g";
 import {
   type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, SlotPicker, Stars, Sticker, Toggle,
   IcCal, IcChat, IcChevR, IcEdit, IcFlagSm, IcLock, IcLogOut, IcPin, IcPlus, IcSend, IcShieldSm, IcTrash,
@@ -313,7 +314,14 @@ export function FeedSection({ ctx }: { ctx: AppCtx }) {
                 <IcChat className="h-5 w-5" />
                 <span className="font-mono text-[12px] font-bold">{p.comments + (ctx.postComments[p.id]?.length ?? 0)}</span>
               </button>
-              <button onClick={() => ctx.toast("Link del post copiato negli appunti", "ok")} className="ml-auto font-mono text-[10.5px] font-bold uppercase tracking-wider text-pine-800 underline decoration-lime-500 decoration-2 underline-offset-4">
+              <button
+                onClick={() => {
+                  const link = `https://petmeet.app/p/${p.id}`;
+                  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).catch(() => undefined);
+                  ctx.toast("Link del post copiato negli appunti", "ok");
+                }}
+                className="ml-auto font-mono text-[10.5px] font-bold uppercase tracking-wider text-pine-800 underline decoration-lime-500 decoration-2 underline-offset-4"
+              >
                 condividi
               </button>
             </div>
@@ -617,6 +625,9 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
           ))}
         </ul>
       </section>
+
+      {/* FASE 3 · ecosistema (ricerca + comuni) */}
+      <EcosystemSection ctx={ctx} />
 
       {/* dati & reset */}
       <section className="rounded-md border-2 border-dashed border-ink-900/30 bg-paper-100 p-4">

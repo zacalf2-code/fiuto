@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { REMATCH, levelFor, type Dog, type Meeting, type Suggestion } from "./data";
+import { WearableCard, TelemedicinaSection, ExplainModal } from "./screens-g";
 import {
   type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, ScoreRing, SlotPicker, Sticker,
   IcChat, IcChevR, IcClock, IcPin, IcRadar, IcSend, IcShieldSm, IcSpark, elapsedLabel, useTicker,
@@ -198,6 +199,12 @@ export function HomeScreen({ ctx }: { ctx: AppCtx }) {
         </div>
       </section>
 
+      {/* FASE 3 · wearable */}
+      <WearableCard dog={activeDog} dogId={activeDog.id} />
+
+      {/* FASE 3 · telemedicina */}
+      <TelemedicinaSection dog={activeDog} />
+
       {/* benessere */}
       <section className="grad-forest relative flex items-center gap-3 overflow-hidden rounded-md border-2 border-ink-900 p-3.5 shadow-hard-sm">
         <PawSolid className="anim-drift absolute -bottom-2 right-4 h-12 w-12 text-lime-400/20" />
@@ -215,6 +222,7 @@ export function MatchScreen({ ctx }: { ctx: AppCtx }) {
   const [slotFor, setSlotFor] = useState<Suggestion | null>(null);
   const [reReq, setReReq] = useState<string[]>([]);
   const [reTarget, setReTarget] = useState<string | null>(null);
+  const [explain, setExplain] = useState<Suggestion | null>(null);
   const list = ctx.suggestionsFor(ctx.activeDog);
 
   return (
@@ -265,7 +273,15 @@ export function MatchScreen({ ctx }: { ctx: AppCtx }) {
             </div>
           </div>
           <div className="px-4 pb-4">
-            <p className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-flame-600">Perché questo match</p>
+            <div className="flex items-center justify-between">
+              <p className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-flame-600">Perché questo match</p>
+              <button
+                onClick={() => setExplain(s)}
+                className="rounded-sm border border-pine-800/30 bg-pine-800/5 px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider text-pine-800 transition-colors hover:bg-pine-800 hover:text-lime-400"
+              >
+                AI Act · spiegabile
+              </button>
+            </div>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {s.reasons.map((r) => <Chip key={r} tone="moss">{r}</Chip>)}
             </div>
@@ -334,6 +350,7 @@ export function MatchScreen({ ctx }: { ctx: AppCtx }) {
           if (reTarget) { setReReq((p) => [...p, reTarget]); setReTarget(null); }
         }}
       />
+      {explain && <ExplainModal open onClose={() => setExplain(null)} score={explain.score} dog={explain.dog} />}
     </div>
   );
 }
