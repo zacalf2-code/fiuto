@@ -60,14 +60,14 @@ function DocCard() {
             <rect key={i} x={x} y="0" width={i % 3 === 0 ? 2 : 1} height="14" fill="currentColor" />
           ))}
         </svg>
-        <p className="font-mono text-[10px] text-ink-400">{DOC_META.codice} · REV 2.0</p>
+        <p className="font-mono text-[10px] text-ink-400">{DOC_META.codice} · REV 3.0</p>
       </div>
     </div>
   );
 }
 
 export default function Cover() {
-  const title = useScramble("PetMeet", 350);
+  const title = useScramble("Fiuto", 350);
   return (
     <section className="relative overflow-hidden bg-pine-950 paw-grid-light">
       {/* bagliori ambientali */}
@@ -92,7 +92,7 @@ export default function Cover() {
           <span className="grid h-9 w-9 place-items-center rounded-sm bg-lime-400 text-pine-950">
             <PawSolid className="h-5 w-5" />
           </span>
-          <span className="font-display text-lg font-bold text-paper-50">PetMeet</span>
+          <span className="font-display text-lg font-bold text-paper-50">Fiuto</span>
         </div>
         <p className="hidden font-mono text-[11px] uppercase tracking-[0.24em] text-sage-300 sm:block">
           Programma Moonshot · <span className="text-lime-400">Rev 2.0</span>
@@ -104,7 +104,7 @@ export default function Cover() {
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-lime-400" data-reveal>
             Product Requirements Document
           </p>
-          <h1 className="mt-4 font-display text-[13vw] leading-[0.95] font-extrabold tracking-tight text-paper-50 sm:text-7xl lg:text-[5.6rem]" aria-label="PetMeet">
+          <h1 className="mt-4 font-display text-[13vw] leading-[0.95] font-extrabold tracking-tight text-paper-50 sm:text-7xl lg:text-[5.6rem]" aria-label="Fiuto">
             {title || "\u00A0"}
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-sage-200 md:text-lg" data-reveal style={{ "--rd": "150ms" } as React.CSSProperties}>

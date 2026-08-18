@@ -1,4 +1,4 @@
-/* Modello dati e seed della demo PetMeet — derivato dal PRD v2.0 */
+/* Modello dati e seed dell'app Fiuto — derivato dal PRD v3.0 */
 
 export type Tab = "home" | "match" | "incontri" | "community" | "profilo";
 export type Tone = "lime" | "amber" | "flame" | "moss" | "pine" | "sage" | "sky";
@@ -359,7 +359,7 @@ export const WHATS_NEW: { title: string; desc: string; tone: Tone }[] = [
   { title: "Telemedicina partner", desc: "Prenota video-consulti con veterinari ed etologi certificati, in app.", tone: "moss" },
   { title: "Matching v3 · AI Act", desc: "Ogni punteggio è spiegabile: pesi trasparenti e diritto di contestare.", tone: "flame" },
   { title: "Data lake di ricerca", desc: "Dati anonimizzati per la ricerca etologica con università UE, solo col tuo consenso.", tone: "sky" },
-  { title: "PetMeet per i Comuni", desc: "Gestione white-label delle aree cani pubbliche e report di benessere.", tone: "amber" },
+  { title: "Fiuto per i Comuni", desc: "Gestione white-label delle aree cani pubbliche e report di benessere.", tone: "amber" },
 ];
 
 export const SEASON = {

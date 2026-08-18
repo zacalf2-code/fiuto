@@ -48,7 +48,7 @@ export function Visione() {
       <blockquote className="relative rounded-md border-2 border-ink-900 bg-pine-800 p-7 text-paper-50 shadow-hard md:p-10" data-reveal>
         <span aria-hidden className="absolute -top-5 left-6 font-display text-7xl font-extrabold text-lime-400">“</span>
         <p className="font-display text-xl leading-snug font-semibold md:text-[1.7rem]">{VISION.quote}</p>
-        <footer className="mt-4 font-mono text-[11px] uppercase tracking-[0.22em] text-sage-300">Visione di lungo periodo · PetMeet</footer>
+        <footer className="mt-4 font-mono text-[11px] uppercase tracking-[0.22em] text-sage-300">Visione di lungo periodo · Fiuto</footer>
       </blockquote>
 
       <div className="mt-8 grid gap-5 text-[15px] leading-[1.75] text-ink-600 md:grid-cols-2" data-reveal>

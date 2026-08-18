@@ -459,7 +459,7 @@ function Shell({ user, onLogout, onDeleteAccount, onUpdateUser }: {
           </span>
         ))}
         <p className="absolute bottom-6 left-8 font-mono text-[11px] uppercase tracking-[0.24em] text-sage-300/70">
-          PetMeet · la socializzazione canina, sicura
+          Fiuto · segui il naso, trova il branco
         </p>
         <p className="absolute right-8 bottom-6 font-mono text-[11px] uppercase tracking-[0.24em] text-sage-300/70">
           build Moonshot · Fase 3 «Ecosistema» · wearable · telemedicina · AI Act

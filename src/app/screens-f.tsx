@@ -88,8 +88,8 @@ export function AuthScreen({ users, onAuth }: { users: User[]; onAuth: (u: User)
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-md border-2 border-pine-950 bg-lime-400 shadow-hard-lime">
             <PawSolid className="h-8 w-8 text-pine-950" />
           </span>
-          <h1 className="mt-3 font-display text-4xl font-extrabold tracking-tight text-milk">PetMeet</h1>
-          <p className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.26em] text-sage-300">il branco del tuo quartiere</p>
+          <h1 className="mt-3 font-display text-4xl font-extrabold tracking-tight text-milk">Fiuto</h1>
+          <p className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.26em] text-sage-300">segui il naso, trova il branco</p>
         </div>
 
         {/* card */}
@@ -311,7 +311,7 @@ export function DogOnboarding({ user, onAdd }: { user: User; onAdd: (d: Dog) => 
         <p className="font-mono text-[10.5px] uppercase tracking-[0.26em] text-lime-400">Benvenut* nel branco, {user.name.split(" ")[0]}</p>
         <h1 className="mt-2 font-display text-3xl leading-tight font-extrabold text-milk">Aggiungi il tuo primo cane</h1>
         <p className="mt-2 text-[13.5px] leading-relaxed text-sage-300">
-          Il profilo del cane è il cuore di PetMeet: l'IA lo usa per trovare compagni compatibili per energia, taglia e stile di gioco.
+          Il profilo del cane è il cuore di Fiuto: l'IA lo usa per trovare compagni compatibili per energia, taglia e stile di gioco.
         </p>
 
         <div className="mt-5 rounded-md border-2 border-ink-900 bg-card-50 p-4 shadow-hard">

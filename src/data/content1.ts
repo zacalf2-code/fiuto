@@ -1,6 +1,6 @@
 export const DOC_META = {
-  codice: "PC-PRD-2026-002",
-  versione: "2.0 — Moonshot",
+  codice: "FT-PRD-2026-003",
+  versione: "3.0 — Ecosistema",
   stato: "Approvato",
   data: "12 Febbraio 2026",
   autore: "Direzione Prodotto · PM Senior & Systems Design",
@@ -38,8 +38,8 @@ export const NAV_SECTIONS = [
 /* ================= 01 · SOMMARIO ESECUTIVO ================= */
 export const EXEC_SUMMARY = {
   paragraphs: [
-    "PetMeet è una piattaforma mobile-first che mette in relazione cani e proprietari per alleviare la solitudine dei cani urbani e facilitare incontri di gioco sicuri, controllati e misurabili. Il contesto è chiaro: in Europa vivono oltre 90 milioni di cani domestici e una quota crescente — complice lo smart working ibrido e le città sempre più verticali — trascorre più di sei ore al giorno da sola, con effetti documentati su ansia, comportamenti distruttivi e benessere complessivo.",
-    "La soluzione proposta supera deliberatamente la logica del semplice MVP. PetMeet combina un motore di matching comportamentale guidato da intelligenza artificiale — che incrocia il profilo etologico del cane con le preferenze logistiche del proprietario — un sistema di pianificazione degli incontri ancorato a luoghi sicuri certificati, una community tematica e un impianto di gamification pensato per sostenere l'abitudine nel tempo.",
+    "Fiuto è una piattaforma mobile-first che mette in relazione cani e proprietari per alleviare la solitudine dei cani urbani e facilitare incontri di gioco sicuri, controllati e misurabili. Il contesto è chiaro: in Europa vivono oltre 90 milioni di cani domestici e una quota crescente — complice lo smart working ibrido e le città sempre più verticali — trascorre più di sei ore al giorno da sola, con effetti documentati su ansia, comportamenti distruttivi e benessere complessivo.",
+    "La soluzione proposta supera deliberatamente la logica del semplice MVP. Fiuto combina un motore di matching comportamentale guidato da intelligenza artificiale — che incrocia il profilo etologico del cane con le preferenze logistiche del proprietario — un sistema di pianificazione degli incontri ancorato a luoghi sicuri certificati, una community tematica e un impianto di gamification pensato per sostenere l'abitudine nel tempo.",
     "Due pilastri distinguono il programma a livello europeo: la conformità by design al GDPR (consenso granulare per campo, diritti di accesso e oblio self-service, data residency UE) e un Welfare Engine che traduce i principi delle 5 libertà del benessere animale in regole operative: checklist pre-incontro, blocco dei match in presenza di flag medici, monitoraggio IA dei pattern di rischio e moderazione umana con SLA di 24 ore.",
   ],
   highlights: [
@@ -53,10 +53,10 @@ export const EXEC_SUMMARY = {
 /* ================= 02 · VISIONE & OBIETTIVI ================= */
 export const VISION = {
   quote:
-    "Un'Europa in cui nessun cane debba passare la giornata da solo: PetMeet trasforma ogni quartiere in un branco accessibile, sicuro e misurabile.",
+    "Un'Europa in cui nessun cane debba passare la giornata da solo: Fiuto trasforma ogni quartiere in un branco accessibile, sicuro e misurabile.",
   paragraphs: [
-    "La visione di lungo periodo posiziona PetMeet non come un social network per animali, ma come infrastruttura sociale per il benessere canino: lo strato digitale attraverso cui le città europee organizzano la socializzazione dei propri cani, con la stessa naturalezza con cui oggi organizzano la mobilità o la raccolta differenziata.",
-    "Tre conseguenze strategiche discendono da questa visione. Primo: il matching non ottimizza l'engagement ma la qualità dell'incontro, perché un incontro riuscito è l'unità atomica del valore. Secondo: il dato comportamentale aggregato e anonimizzato diventa un bene di ricerca etologica — condiviso solo con consenso esplicito — a beneficio di veterinari, educatori e amministrazioni pubbliche. Terzo: lo standard di sicurezza PetMeet (luoghi certificati, doppio rating, Welfare Engine) aspira a diventare il riferimento de facto per le normative nazionali sul benessere animale negli spazi urbani.",
+    "La visione di lungo periodo posiziona Fiuto non come un social network per animali, ma come infrastruttura sociale per il benessere canino: lo strato digitale attraverso cui le città europee organizzano la socializzazione dei propri cani, con la stessa naturalezza con cui oggi organizzano la mobilità o la raccolta differenziata.",
+    "Tre conseguenze strategiche discendono da questa visione. Primo: il matching non ottimizza l'engagement ma la qualità dell'incontro, perché un incontro riuscito è l'unità atomica del valore. Secondo: il dato comportamentale aggregato e anonimizzato diventa un bene di ricerca etologica — condiviso solo con consenso esplicito — a beneficio di veterinari, educatori e amministrazioni pubbliche. Terzo: lo standard di sicurezza Fiuto (luoghi certificati, doppio rating, Welfare Engine) aspira a diventare il riferimento de facto per le normative nazionali sul benessere animale negli spazi urbani.",
   ],
   objectives: [
     {
@@ -76,7 +76,7 @@ export const VISION = {
         "U1 · ≥ 80% dei match suggeriti valutati «compatibili» dagli utenti entro 90 giorni dall'abbinamento.",
         "U2 · Valutazione media degli incontri ≥ 4,5 su 5 nel doppio rating proprietario + cane.",
         "U3 · Riduzione del 40% della solitudine percepita del cane (survey validata) dopo 8 settimane di uso attivo.",
-        "U4 · 90% degli incontri svolti in luoghi certificati PetMeet, con check-in geolocalizzato.",
+        "U4 · 90% degli incontri svolti in luoghi certificati Fiuto, con check-in geolocalizzato.",
       ],
     },
     {
@@ -118,7 +118,7 @@ export const AUDIENCE = {
     {
       name: "Comunità & allevatori etici",
       age: "trasversale",
-      desc: "Gruppi di razza, rescue, allevatori orientati al benessere. Usano PetMeet come strumento organizzativo per raduni, eventi e percorsi di socializzazione strutturati.",
+      desc: "Gruppi di razza, rescue, allevatori orientati al benessere. Usano Fiuto come strumento organizzativo per raduni, eventi e percorsi di socializzazione strutturati.",
       pains: "Gestire RSVP, capienze e luoghi idonei per eventi di 15–30 cani senza strumenti dedicati.",
     },
   ],

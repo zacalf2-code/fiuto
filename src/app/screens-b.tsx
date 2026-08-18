@@ -651,7 +651,7 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
           <button
             onClick={() => setConfirm({
               title: "Esci dall'account",
-              desc: "Uscirai da PetMeet su questo dispositivo. Potrai accedere di nuovo quando vuoi: i tuoi dati restano salvati.",
+              desc: "Uscirai da Fiuto su questo dispositivo. Potrai accedere di nuovo quando vuoi: i tuoi dati restano salvati.",
               label: "Esci",
               tone: "amber",
               onYes: () => ctx.logout(),

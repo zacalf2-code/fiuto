@@ -273,7 +273,7 @@ export function DocFooter() {
       <span className="mx-auto grid h-12 w-12 place-items-center rounded-sm bg-lime-400 text-pine-950">
         <PawSolid className="h-7 w-7" />
       </span>
-      <p className="mt-4 font-display text-2xl font-extrabold text-paper-50">PetMeet · PRD Moonshot v2.0</p>
+      <p className="mt-4 font-display text-2xl font-extrabold text-paper-50">Fiuto · PRD Moonshot v3.0</p>
       <p className="mx-auto mt-2 max-w-xl text-[13.5px] leading-relaxed text-sage-300">
         Documento interno del Programma «Branco Alfa». Ogni riproduzione esterna richiede autorizzazione scritta della Direzione Prodotto.
         Le metriche di mercato citate sono stime documentate nel dossier di discovery.

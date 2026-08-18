@@ -306,7 +306,7 @@ export function EcosystemSection({ ctx }: { ctx: AppCtx }) {
 
         {/* white-label comuni */}
         <div className="rounded-sm border-2 border-ink-900/12 bg-paper-50 p-3">
-          <p className="text-[13px] font-bold text-ink-900">PetMeet per i Comuni</p>
+          <p className="text-[13px] font-bold text-ink-900">Fiuto per i Comuni</p>
           <p className="mt-0.5 text-[11px] leading-snug text-ink-400">
             Gestione delle aree cani pubbliche, mappa dei luoghi certificati e report di benessere del territorio in white-label.
           </p>
@@ -318,7 +318,7 @@ export function EcosystemSection({ ctx }: { ctx: AppCtx }) {
           </button>
         </div>
       </div>
-      <Modal open={comune} onClose={() => setComune(false)} kicker="White-label" title="PetMeet per il tuo Comune">
+      <Modal open={comune} onClose={() => setComune(false)} kicker="White-label" title="Fiuto per il tuo Comune">
         <div className="space-y-3">
           <p className="text-[13px] leading-snug text-ink-600">
             Vuoi portare la gestione smart delle aree cani a <strong className="text-ink-900">{ctx.user.city}</strong>? Lasciaci un riferimento: il team enti locali ti ricontatterà.

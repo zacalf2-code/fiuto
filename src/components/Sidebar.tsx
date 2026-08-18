@@ -20,7 +20,7 @@ export function SidebarMobile() {
         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-sm bg-pine-800 text-lime-400">
           <PawSolid className="h-4 w-4" />
         </span>
-        <span className="font-display text-sm font-bold text-ink-900">PRD · PetMeet</span>
+        <span className="font-display text-sm font-bold text-ink-900">PRD · Fiuto</span>
         <span className="ml-auto font-mono text-[10px] text-ink-400">{pct}%</span>
       </div>
       <nav className="flex gap-1.5 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Indice del documento">
@@ -55,7 +55,7 @@ export function SidebarDesktop() {
           <PawSolid className="h-5 w-5" />
         </span>
         <span>
-          <span className="block font-display text-base leading-tight font-bold text-ink-900">PetMeet</span>
+          <span className="block font-display text-base leading-tight font-bold text-ink-900">Fiuto</span>
           <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-ink-400">PRD · v2.0 Moonshot</span>
         </span>
       </button>
