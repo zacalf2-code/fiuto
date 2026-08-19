@@ -1,8 +1,16 @@
 import { useRef, useState } from "react";
 import { AGES, BREEDS, CITIES, SIZES, STYLES, TEMPERAMENTS, breedPhoto, hashPass, type Dog, type Tone, type User } from "./data";
-import { Chip, EnergyPaws, Modal, TabBar } from "./ui";
+import { Chip, EnergyPaws, IcGoogleG, Modal, TabBar } from "./ui";
 import { IcCamera, IcEdit, IcLogOut, IcTrash, IcX } from "./ui";
 import { IconCheck, IconShield, PawSolid } from "../components/icons";
+import { GOOGLE_CLIENT_ID, GOOGLE_DEMO_MODE } from "../config";
+import { startGoogleSignIn, type GoogleAccount } from "./google";
+
+/* ---------- account demo per il chooser (solo se OAuth non configurato) ---------- */
+const DEMO_GOOGLE_ACCOUNTS: GoogleAccount[] = [
+  { name: "Marta Rossi", email: "marta.rossi@gmail.com" },
+  { name: "Luca Bianchi", email: "luca.bianchi82@gmail.com" },
+];
 
 /* ---------- helper upload foto → dataURL ---------- */
 export function fileToDataUrl(file: File, cb: (url: string) => void) {
@@ -47,9 +55,37 @@ export function AuthScreen({ users, onAuth }: { users: User[]; onAuth: (u: User)
   const [err, setErr] = useState("");
   const [shake, setShake] = useState(0);
   const [hint, setHint] = useState(0);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [chooserOpen, setChooserOpen] = useState(false);
 
   const fail = (msg: string) => { setErr(msg); setShake((s) => s + 1); };
   const locked = () => setHint((h) => h + 1);
+
+  /* ---------- Google: OAuth reale (GIS) o chooser demo ---------- */
+  const finishGoogle = (acc: GoogleAccount) => {
+    const em = acc.email.trim().toLowerCase();
+    const existing = users.find((u) => u.email === em);
+    if (existing) return onAuth({ ...existing, provider: existing.provider ?? "google" });
+    onAuth({
+      id: `u-${Date.now()}`, name: acc.name.trim() || em.split("@")[0], email: em,
+      pass: "", city: "Milano", bio: "", photo: acc.picture,
+      createdAt: new Date().toISOString(), verified: true, provider: "google",
+    });
+  };
+
+  const handleGoogle = async () => {
+    setErr("");
+    if (GOOGLE_DEMO_MODE) { setChooserOpen(true); return; }
+    setGoogleBusy(true);
+    try {
+      finishGoogle(await startGoogleSignIn(GOOGLE_CLIENT_ID));
+    } catch {
+      /* OAuth non disponibile o annullato: apro il chooser demo */
+      setChooserOpen(true);
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
 
   const submit = () => {
     setErr("");
@@ -62,9 +98,12 @@ export function AuthScreen({ users, onAuth }: { users: User[]; onAuth: (u: User)
       if (users.some((u) => u.email === em)) return fail("Esiste già un account con questa email: accedi.");
       onAuth({
         id: `u-${Date.now()}`, name: name.trim(), email: em, pass: hashPass(pass),
-        city, bio: "", createdAt: new Date().toISOString(), verified: true,
+        city, bio: "", createdAt: new Date().toISOString(), verified: true, provider: "password",
       });
     } else {
+      const byEmail = users.find((x) => x.email === em);
+      if (byEmail?.provider === "google" && !byEmail.pass)
+        return fail("Questo account accede con Google: premi «Continua con Google».");
       const u = users.find((x) => x.email === em && x.pass === hashPass(pass));
       if (!u) return fail("Credenziali non valide: controlla email e password.");
       onAuth(u);
@@ -154,8 +193,32 @@ export function AuthScreen({ users, onAuth }: { users: User[]; onAuth: (u: User)
             <button onClick={submit} className="w-full rounded-sm border-2 border-ink-900 bg-lime-400 py-3 font-mono text-[12px] font-bold uppercase tracking-wider text-ink-900 shadow-hard-sm transition-transform hover:-translate-y-0.5 active:translate-y-0">
               {mode === "login" ? "Entra nel branco" : "Crea account"}
             </button>
+
+            {/* separatore */}
+            <div className="flex items-center gap-3 pt-1">
+              <span className="h-px flex-1 bg-ink-900/15" />
+              <span className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-ink-400">oppure</span>
+              <span className="h-px flex-1 bg-ink-900/15" />
+            </div>
+
+            {/* Google */}
+            <button
+              onClick={handleGoogle}
+              disabled={googleBusy}
+              className="flex w-full items-center justify-center gap-3 rounded-sm border-2 border-ink-900 bg-card-50 py-3 font-display text-[15px] font-bold text-ink-900 shadow-hard-sm transition-transform hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-wait disabled:opacity-60"
+            >
+              <IcGoogleG className="h-5 w-5" />
+              {googleBusy ? "Contatto Google…" : "Continua con Google"}
+            </button>
+            {GOOGLE_DEMO_MODE && (
+              <p className="text-center font-mono text-[8.5px] uppercase tracking-[0.16em] text-ink-400">
+                OAuth non configurato · modalità demo locale
+              </p>
+            )}
           </div>
         </div>
+
+        {chooserOpen && <GoogleChooser onClose={() => setChooserOpen(false)} onPick={finishGoogle} />}
 
         <p className="mt-4 flex items-center justify-center gap-1.5 text-center font-mono text-[9.5px] uppercase tracking-[0.18em] text-sage-300/70">
           <IconShield className="h-3.5 w-3.5" /> demo 100% locale · nessun dato lascia questo dispositivo
@@ -178,6 +241,92 @@ export function AuthScreen({ users, onAuth }: { users: User[]; onAuth: (u: User)
         </div>
       </div>
     </div>
+  );
+}
+
+/* ---------- account chooser stile Google (modalità demo / fallback OAuth) ---------- */
+const G_COLORS = ["#4285F4", "#EA4335", "#34A853", "#FBBC05"];
+
+function GoogleChooser({ onClose, onPick }: { onClose: () => void; onPick: (a: GoogleAccount) => void }) {
+  const [custom, setCustom] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const input = "w-full rounded-sm border-2 border-ink-900/20 bg-paper-50 px-3 py-2 text-[13.5px] text-ink-900 outline-none placeholder:text-ink-400 focus:border-ink-900";
+
+  return (
+    <div className="fixed inset-0 z-[90] flex items-center justify-center px-4" role="dialog" aria-modal>
+      <button className="absolute inset-0 bg-pine-950/80 backdrop-blur-[2px]" onClick={onClose} aria-label="Chiudi" />
+      <div className="pop-in relative w-full max-w-sm overflow-hidden rounded-md border-2 border-ink-900 bg-card-50 shadow-hard">
+        {/* intestazione Google */}
+        <div className="border-b-2 border-ink-900/10 px-5 pt-5 pb-4 text-center">
+          <IcGoogleG className="mx-auto h-7 w-7" />
+          <h3 className="mt-2.5 font-display text-xl font-extrabold text-ink-900">Scegli un account</h3>
+          <p className="mt-0.5 text-[12.5px] text-ink-600">per continuare su <strong className="text-pine-800">Fiuto</strong></p>
+        </div>
+
+        {!custom ? (
+          <div className="px-3 py-2.5">
+            {DEMO_GOOGLE_ACCOUNTS.map((a, i) => (
+              <button
+                key={a.email}
+                onClick={() => onPick(a)}
+                className="flex w-full items-center gap-3.5 rounded-sm px-3 py-2.5 text-left transition-colors hover:bg-paper-100"
+              >
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full font-display text-sm font-bold text-milk" style={{ background: G_COLORS[i % G_COLORS.length] }}>
+                  {a.name[0]}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[13.5px] font-bold text-ink-900">{a.name}</span>
+                  <span className="block truncate text-[11.5px] text-ink-400">{a.email}</span>
+                </span>
+              </button>
+            ))}
+            <div className="mx-3 my-1 border-t border-ink-900/10" />
+            <button
+              onClick={() => setCustom(true)}
+              className="flex w-full items-center gap-3.5 rounded-sm px-3 py-2.5 text-left transition-colors hover:bg-paper-100"
+            >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-dashed border-ink-900/30 text-ink-400">
+                <IcPlusSm />
+              </span>
+              <span className="text-[13px] font-semibold text-ink-600">Usa un altro account</span>
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3 px-5 py-4">
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome e cognome" className={input} />
+            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="nome@gmail.com" className={input} />
+            <div className="flex gap-2 pt-1">
+              <button onClick={() => setCustom(false)} className="flex-1 rounded-sm border-2 border-ink-900/25 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-ink-600 transition-colors hover:border-ink-900">
+                Indietro
+              </button>
+              <button
+                disabled={!name.trim() || !emailOk}
+                onClick={() => onPick({ name: name.trim(), email: email.trim().toLowerCase() })}
+                className={`flex-1 rounded-sm border-2 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider shadow-hard-sm transition-transform ${
+                  name.trim() && emailOk ? "border-ink-900 bg-[#4285F4] text-milk hover:-translate-y-0.5" : "cursor-not-allowed border-ink-900/20 bg-paper-100 text-ink-400"
+                }`}
+              >
+                Continua
+              </button>
+            </div>
+          </div>
+        )}
+
+        <p className="border-t-2 border-ink-900/10 bg-paper-100 px-5 py-2.5 text-center font-mono text-[8.5px] uppercase tracking-[0.14em] text-ink-400">
+          demo locale · nessun dato inviato a google · configura VITE_GOOGLE_CLIENT_ID per l'OAuth reale
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function IcPlusSm() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
   );
 }
 

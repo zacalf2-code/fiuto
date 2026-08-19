@@ -6,7 +6,7 @@ import {
 import { ConfirmModal, DogModal, ProfileEditModal } from "./screens-f";
 import { EcosystemSection } from "./screens-g";
 import {
-  type AppCtx, Avatar, Chip, DogImg, EnergyPaws, Modal, ProgressBar, SlotPicker, Stars, Sticker, Toggle,
+  type AppCtx, Avatar, Chip, DogImg, EnergyPaws, IcGoogleG, Modal, ProgressBar, SlotPicker, Stars, Sticker, Toggle,
   IcCal, IcChat, IcChevR, IcEdit, IcFlagSm, IcLock, IcLogOut, IcPin, IcPlus, IcSend, IcShieldSm, IcTrash,
 } from "./ui";
 import { PawSolid, IconCheck } from "../components/icons";
@@ -409,6 +409,11 @@ export function ProfileScreen({ ctx }: { ctx: AppCtx }) {
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               <Chip tone="lime">profilo verificato</Chip>
               <Chip tone="pine">Patente di branco</Chip>
+              {ctx.user.provider === "google" && (
+                <span className="flex items-center gap-1.5 rounded-sm border-2 border-ink-900 bg-card-50 px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-ink-900">
+                  <IcGoogleG className="h-3 w-3" /> Google
+                </span>
+              )}
             </div>
           </div>
           <button onClick={() => setEditProfile(true)} className="grid h-9 w-9 shrink-0 place-items-center rounded-sm border-2 border-lime-400/50 text-lime-400 transition-colors hover:bg-lime-400 hover:text-pine-950" aria-label="Modifica profilo">

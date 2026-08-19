@@ -24,6 +24,7 @@ export interface Dog {
 export interface User {
   id: string; name: string; email: string; pass: string; city: string;
   bio: string; photo?: string; createdAt: string; verified: boolean;
+  provider?: "password" | "google";
 }
 export interface OwnerLite { name: string; rating: number; reviews: number; verified: boolean; tag: string }
 export interface Suggestion {
